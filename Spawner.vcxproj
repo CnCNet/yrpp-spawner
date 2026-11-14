@@ -56,6 +56,8 @@
     <!-- Misc/Blowfish -->
     <ClCompile Include="$(ThisDir)\src\Misc\Blowfish\blowfish.cpp" />
     <ClCompile Include="$(ThisDir)\src\Misc\Blowfish\Hooks.Blowfish.cpp" />
+    <!-- Perf -->
+    <ClCompile Include="$(ThisDir)\src\Perf\Perf.VoxelShadowMask.cpp" />
     <!-- Spawner -->
     <ClCompile Include="$(ThisDir)\src\Spawner\CustomMixes.cpp" />
     <ClCompile Include="$(ThisDir)\src\Spawner\NetHack.cpp" />
