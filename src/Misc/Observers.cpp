@@ -206,7 +206,9 @@ DEFINE_HOOK(0x6A57E2, SidebarClass__InitIO_ShowHouseOnObserverSidebar2, 0xA)
 }
 
 // Don't set LightGrey ColorScheme for failed observers
-DEFINE_JUMP(LJMP, 0x6A91F7, 0x6A9212); // SidebarClass_StripClass_AI
+DEFINE_JUMP(LJMP, 0x6A5694, 0x6A56AD); // SidebarClass::Init_IO
+DEFINE_JUMP(LJMP, 0x6A9142, 0x6A915B); // SidebarClass::StripClass::AI, the compare
+DEFINE_JUMP(LJMP, 0x6A91EE, 0x6A9208); // SidebarClass::StripClass::AI, the update
 
 #pragma endregion Show house on Observer sidebar
 
