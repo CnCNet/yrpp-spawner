@@ -109,7 +109,10 @@ int WINAPI Tunnel::SendTo(
 	if (!Tunnel::Port)
 		return sendto(sockfd, buf, len, flags, (struct sockaddr*)dest_addr, addrlen);
 	if (len > sizeof(TempBuf) - 4)
+	{
+		WSASetLastError(WSAEMSGSIZE);
 		return SOCKET_ERROR;
+	}
 
 	// copy packet to our buffer
 	memcpy(TempBuf + 4, buf, len);
@@ -148,7 +151,10 @@ int WINAPI Tunnel::RecvFrom(
 	if (ret < 5 || *BufTo != Tunnel::Id)
 		return -1;
 	if (static_cast<size_t>(ret - 4) > len)
+	{
+		WSASetLastError(WSAEMSGSIZE);
 		return SOCKET_ERROR;
+	}
 
 	memcpy(buf, TempBuf + 4, ret - 4);
 
