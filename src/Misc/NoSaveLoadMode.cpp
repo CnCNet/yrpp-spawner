@@ -63,7 +63,7 @@ DEFINE_HOOK(0x4F17F6, GameOptionsDialog_DisableSaveLoadButtons, 0x6)
 	EnableWindow(hSaveButton, FALSE);
 
 	HWND hDeleteButton = GetDlgItem(hDialog, 1312);
-	SendMessageA(hDeleteButton, 1202, 0, (LPARAM)L"----");
+	SendMessageA(hDeleteButton, 1202, 0, (LPARAM)StringTable::TryFetchString("GUI:CantDel", L"Cannot Delete"));
 	EnableWindow(hDeleteButton, FALSE);
 
 	return 0x4F1834;
@@ -132,4 +132,9 @@ DEFINE_HOOK(0x6C9357, MissionEndDialog_SetExitGameText, 0x5)
 	}
 
 	return 0;
+}
+
+DEFINE_HOOK(0x605346, MissionEndDialog_SetExitGameTooltip, 0x5)
+{
+	return ScenarioClass::Instance->EndOfGame ? 0x604191 : 0;
 }
