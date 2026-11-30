@@ -633,6 +633,12 @@ void Spawner::After_Main_Loop()
 	if (!Spawner::Enabled)
 		return;
 
+	if (IsDisableSaveLoadEnabled())
+	{
+		Spawner::DoSave = false;
+		return;
+	}
+
 	auto pConfig = Spawner::GetConfig();
 
 	const bool doSaveSP =

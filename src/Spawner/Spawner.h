@@ -50,6 +50,12 @@ public:
 	static void After_Main_Loop();
 	static void RespondToSaveGame();
 
+	static bool IsDisableSaveLoadEnabled()
+	{
+		const auto pConfig = GetConfig();
+		return Enabled && !pConfig->LoadSaveGame && (pConfig->DisableSaveLoad);
+	}
+
 private:
 	static bool StartScenario(const char* scenarioName);
 	static bool LoadSavedGame(const char* scenarioName);
