@@ -43,19 +43,18 @@ DEFINE_HOOK(0x5C98E5, MultiplayerScore__5C98A0_SkipObserverScore, 0x6)
 		: Show;
 }
 
-// Use correct colors in diplomacy menu for all observers
-DEFINE_HOOK(0x6583B2, RadarClass__658330_SetObserverColorScheme, 0x5)
+// Reserve LightGrey for players who started as observers.
+DEFINE_HOOK(0x65838B, RadarClass_Diplomacy_SetObserverColorScheme, 0x5)
 {
 	if (!Spawner::Enabled)
 		return 0;
 
-	enum { SelectLightGrey = 0x658397 };
+	enum { ContinueColorSelection = 0x658390 };
 	GET(HouseClass*, pHouse, EBX);
 
-	if (pHouse->IsHumanPlayer && pHouse->IsInitiallyObserver())
-		return SelectLightGrey;
-
-	return 0;
+	// The original comparison selects LightGrey when EAX matches the row's house.
+	R->EAX(pHouse->IsInitiallyObserver() ? pHouse : nullptr);
+	return ContinueColorSelection;
 }
 
 // Use correct flag icon in diplomacy menu for all observers
