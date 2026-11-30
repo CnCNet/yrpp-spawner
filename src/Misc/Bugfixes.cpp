@@ -102,17 +102,15 @@ DEFINE_HOOK(0x4F4B8E, GScreenClass_DoBlit_SkipUncapturedCursorWait, 0x8)
 // player, who had gone on into the game with everyone else - a game that split at frame 0.
 // 0x48DAA3 is in Network_Call_Back's NET_PROGRESS_REPORT case, where it loads the reported percent;
 // ESI is the sender's index in Players, as ProgressScreenClass::Init (0x642A60) zeroes them.
-// The scale at +0x48 is a double (0x643C98 loads it with fld qword), not the int YRpp declares.
 DEFINE_HOOK(0x48DAA3, NetworkCallBack_ProgressNeverBack, 0x6)
 {
 	enum { Skip = 0x48DAD3 };
 
 	GET(int, index, ESI);
 	const int percent = SessionClass::GlobalReceivePacket.Progress.Percent;
+	const auto progressScreen = &ProgressScreenClass::Instance;
 
-	auto& screen = ProgressScreenClass::Instance;
-	const double scale = *reinterpret_cast<const double*>(reinterpret_cast<const char*>(&screen) + 0x48);
-	if (index >= 0 && index < 8 && scale * 0.01 * percent < screen.PlayerProgresses[index])
+	if (index >= 0 && index < 8 && progressScreen->MainProgress * 0.01 * percent < progressScreen->PlayerProgresses[index])
 		return Skip;
 
 	return 0;
