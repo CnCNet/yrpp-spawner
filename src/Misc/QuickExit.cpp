@@ -22,7 +22,17 @@
 #include <HouseClass.h>
 #include <EventClass.h>
 
-bool RageQuit = false;
+namespace
+{
+	enum class QuickExitState
+	{
+		None,
+		WaitingForMultiplayerExit,
+		ReadyToExit
+	};
+
+	QuickExitState ExitState = QuickExitState::None;
+}
 
 DEFINE_HOOK(0x77786B, MainWindowProc_HandleRageQuit, 0x5)
 {
@@ -30,14 +40,15 @@ DEFINE_HOOK(0x77786B, MainWindowProc_HandleRageQuit, 0x5)
 	{
 		if (Game::IsActive && HouseClass::CurrentPlayer && SessionClass::IsMultiplayer() && !Game::ScoreStuffLoad)
 		{
-			RageQuit = true;
+			ExitState = QuickExitState::WaitingForMultiplayerExit;
 
 			EventClass::OutList.Add(EventClass(HouseClass::CurrentPlayer->ArrayIndex, EventType::Destruct));
 			EventClass::OutList.Add(EventClass(HouseClass::CurrentPlayer->ArrayIndex, EventType::Exit));
 		}
 		else
 		{
-			ExitProcess(0);
+			ExitState = QuickExitState::ReadyToExit;
+			Game::IsActive = false;
 		}
 	}
 
@@ -46,23 +57,69 @@ DEFINE_HOOK(0x77786B, MainWindowProc_HandleRageQuit, 0x5)
 
 DEFINE_HOOK(0x623125, OwnerDrawLoop_HandleRageQuit, 0x5)
 {
-	return RageQuit
-		? 0x623157
-		: 0;
+	enum { Continue = 0x0, CloseDialog = 0x623157 };
+
+	return ExitState != QuickExitState::None
+		? CloseDialog
+		: Continue;
 }
 
 DEFINE_HOOK(0x6BE091, WinMain_AfterGameLoop_HandleQuickExit, 0x6)
 {
-	if (Main::GetConfig()->QuickExit)
-		ExitProcess(0);
+	enum { ContinueShutdown = 0x0, ReturnFromWinMain = 0x6BE163 };
 
-	return 0;
+	if (!Main::GetConfig()->QuickExit)
+		return ContinueShutdown;
+
+	// Return through the game entry point so shutdown hooks can archive the debug log.
+	R->EAX(0);
+	return ReturnFromWinMain;
 }
 
-DEFINE_HOOK(0x686570, DisconnectGracefully_HandleQuickExit, 0x5)
+DEFINE_HOOK(0x686570, DoAbort_HandleQuickExit, 0x5)
 {
-	if (Main::GetConfig()->QuickExit)
-		ExitProcess(0);
+	enum { ContinueAbort = 0x0, ReturnFromAbort = 0x6866F7 };
 
-	return 0;
+	if (!Main::GetConfig()->QuickExit)
+		return ContinueAbort;
+
+	// The multiplayer exit events have already had a chance to run.
+	ExitState = QuickExitState::ReadyToExit;
+	Game::IsActive = false;
+	return ReturnFromAbort;
+}
+
+DEFINE_HOOK(0x48CEAF, MainGame_ReturnAfterQuickExit, 0x5)
+{
+	enum { ContinueShutdown = 0x0, ReturnFromMainGame = 0x48CFC6 };
+
+	return ExitState == QuickExitState::ReadyToExit
+		? ReturnFromMainGame
+		: ContinueShutdown;
+}
+
+DEFINE_HOOK(0x48CDD8, MainGame_HandleQuickExitAfterInitialGameSelection, 0x8)
+{
+	enum { StartGame = 0x48CDE0, ReleaseMouse = 0x48CFB7, ReturnFromMainGame = 0x48CFC6 };
+
+	if (ExitState == QuickExitState::ReadyToExit)
+		return ReturnFromMainGame;
+
+	GET(unsigned char, gameSelected, EAX);
+	return gameSelected
+		? StartGame
+		: ReleaseMouse;
+}
+
+DEFINE_HOOK(0x48CFAF, MainGame_HandleQuickExitAfterNextGameSelection, 0x8)
+{
+	enum { StartGame = 0x48CDE5, ReleaseMouse = 0x48CFB7, ReturnFromMainGame = 0x48CFC6 };
+
+	if (ExitState == QuickExitState::ReadyToExit)
+		return ReturnFromMainGame;
+
+	GET(unsigned char, gameSelected, EAX);
+	return gameSelected
+		? StartGame
+		: ReleaseMouse;
 }
