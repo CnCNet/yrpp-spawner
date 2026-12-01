@@ -290,7 +290,7 @@ DEFINE_HOOK(0x686D46, ReadScenarioINI_MissionININame, 0x5)
 
 	if (Spawner::GetConfig()->ReadMissionSection)
 	{
-		pFile->SetFileName("SPAWN.INI");
+		pFile->SetFileName(SpawnerConfig::FileName);
 		return 0x686D57;
 	}
 
@@ -306,7 +306,7 @@ DEFINE_HOOK(0x65F57F, BriefingDialog_MissionININame, 0x6)
 
 	if (Spawner::GetConfig()->ReadMissionSection)
 	{
-		pFile->SetFileName("SPAWN.INI");
+		pFile->SetFileName(SpawnerConfig::FileName);
 		return 0x65F58F;
 	}
 

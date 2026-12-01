@@ -74,6 +74,8 @@ class SpawnerConfig
 	};
 
 public:
+	static constexpr char FileName[] = "SPAWN.INI";
+
 	// Game Mode Options
 	int  MPModeIndex;
 	bool Bases;
