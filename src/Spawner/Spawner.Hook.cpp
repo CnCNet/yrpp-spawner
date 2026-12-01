@@ -24,6 +24,7 @@
 
 #include <BeaconManagerClass.h>
 #include <CCINIClass.h>
+#include <CoopCampaignClass.h>
 #include <HouseClass.h>
 #include <SessionClass.h>
 #include <Unsorted.h>
@@ -65,8 +66,8 @@ DEFINE_HOOK(0x6BD7C5, WinMain_SpawnerInit, 0x6)
 		}
 
 		{ // Cooperative
-			Patch::Apply_LJMP(0x553321, 0x5533C5); // LoadProgressMgr_Draw_CooperativeDescription
-			Patch::Apply_LJMP(0x55D0DF, 0x55D0E8); // AuxLoop_Cooperative_EndgameCrashFix
+			// PrepareGameResult needs campaign progress in co-op and is a no-op in the other modes.
+			Patch::Apply_LJMP(0x55D0DF, 0x55D0E8); // AuxLoop
 
 			// Bypass IsCooperative so LAN or Internet co-op show the multiplayer score screen.
 			Patch::Apply_LJMP(0x685858, 0x68586C); // Do_Win
@@ -90,6 +91,29 @@ DEFINE_HOOK(0x6BD7C5, WinMain_SpawnerInit, 0x6)
 	}
 
 	return 0;
+}
+
+// Fall back to the original map name when the co-op lookup cannot find spawnmap.ini.
+DEFINE_HOOK(0x55334C, LoadProgressMgr_Draw_FindCooperativeDescription, 0x7)
+{
+	enum { Continue = 0x0, SkipCooperativeDescription = 0x5533C5 };
+	LEA_STACK(CoopCampaignTypeClass**, ppCampaign, STACK_OFFSET(0x18, 0x0));
+
+	if (!Spawner::Enabled)
+		return Continue;
+
+	if (*ppCampaign)
+		return Continue;
+
+	const auto pConfig = Spawner::GetConfig();
+	char scenarioName[sizeof(pConfig->MapID)] = "";
+	if (!pConfig->GetMapNameFromMapID(scenarioName, sizeof(scenarioName)))
+		return SkipCooperativeDescription;
+
+	if (!CoopCampaignClass::Instance.FindScenarioExact(scenarioName, ppCampaign) || !*ppCampaign)
+		return SkipCooperativeDescription;
+
+	return Continue;
 }
 
 // Display UIGameMode if is set
