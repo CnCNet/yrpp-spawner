@@ -17,16 +17,16 @@
 *  along with this program.If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include "Spawner.h"
 #include "NetHack.h"
-
-#include <HouseClass.h>
-#include <SessionClass.h>
-#include <BeaconManagerClass.h>
+#include "Spawner.h"
 #include <Utilities/Debug.h>
 #include <Utilities/Macro.h>
-#include <Unsorted.h>
+
+#include <BeaconManagerClass.h>
 #include <CCINIClass.h>
+#include <HouseClass.h>
+#include <SessionClass.h>
+#include <Unsorted.h>
 
 DEFINE_HOOK(0x6BD7C5, WinMain_SpawnerInit, 0x6)
 {
