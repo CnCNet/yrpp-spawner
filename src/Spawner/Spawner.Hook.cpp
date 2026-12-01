@@ -62,6 +62,10 @@ DEFINE_HOOK(0x6BD7C5, WinMain_SpawnerInit, 0x6)
 		{ // Cooperative
 			Patch::Apply_LJMP(0x553321, 0x5533C5); // LoadProgressMgr_Draw_CooperativeDescription
 			Patch::Apply_LJMP(0x55D0DF, 0x55D0E8); // AuxLoop_Cooperative_EndgameCrashFix
+
+			// Bypass IsCooperative so LAN or Internet co-op show the multiplayer score screen.
+			Patch::Apply_LJMP(0x685858, 0x68586C); // Do_Win
+			Patch::Apply_LJMP(0x685FA2, 0x685FB6); // Do_Lose
 		}
 
 		// Set ConnTimeout
