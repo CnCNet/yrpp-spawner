@@ -30,9 +30,10 @@
 
 bool __forceinline IsStatisticsEnabled()
 {
-	return Spawner::Active
-		&& Spawner::GetConfig()->WriteStatistics
-		&& !SessionClass::IsCampaign();
+	if (Spawner::Enabled && !SessionClass::IsCampaign())
+		return Main::GetConfig()->WriteStatistics || Spawner::GetConfig()->WriteStatistics;
+
+	return false;
 }
 
 // Write stats.dmp
@@ -164,6 +165,17 @@ DEFINE_HOOK(0x448524, BuildingClass_Captured_SendStatistics, 0x7)
 	return IsStatisticsEnabled() || (SessionClass::Instance.GameMode == GameMode::Internet)
 		? Send
 		: DontSend;
+}
+
+// CellClass::Goodie_Check, before the crate count is incremented. Like captured buildings above,
+// the game only counts crates in Internet games, and spawner games are LAN games.
+DEFINE_HOOK(0x481D6B, CellClass_GoodieCheck_CountCrate, 0x7)
+{
+	enum { Count = 0x481D74, DontCount = 0x481D86 };
+
+	return IsStatisticsEnabled() || (SessionClass::Instance.GameMode == GameMode::Internet)
+		? Count
+		: DontCount;
 }
 
 DEFINE_HOOK(0x55D0FB, AuxLoop_SendStatistics_1, 0x5)

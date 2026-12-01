@@ -103,6 +103,7 @@ public:
 	int AutoSaveCount;
 	int AutoSaveInterval;
 	int NextAutoSaveNumber;
+	bool ShowMPSaveGameButton;
 
 	// Scenario Options
 	int  Seed;
@@ -147,9 +148,7 @@ public:
 	bool ContinueWithoutHumans;
 	bool DefeatedBecomesObserver;
 	bool Observer_ShowAIOnSidebar;
-#ifdef IS_CNCNET_YR_VER
 	bool DisableChat;
-#endif
 
 	SpawnerConfig() // default values
 		// Game Mode Options
@@ -181,6 +180,7 @@ public:
 		, AutoSaveCount { 5 }
 		, AutoSaveInterval { 7200 }
 		, NextAutoSaveNumber { 0 }
+		, ShowMPSaveGameButton { true }
 
 		// Scenario Options
 		, Seed { 0 }
@@ -245,9 +245,7 @@ public:
 		, ContinueWithoutHumans { false }
 		, DefeatedBecomesObserver { false }
 		, Observer_ShowAIOnSidebar { false }
-#ifdef IS_CNCNET_YR_VER
 		, DisableChat { false }
-#endif
 	{ }
 
 	void LoadFromINIFile(CCINIClass* pINI);

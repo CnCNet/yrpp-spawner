@@ -17,7 +17,9 @@
 *  along with this program.If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include <SessionClass.h>
 #include "Main.Config.h"
+#include <Utilities/Debug.h>
 #include <Utilities/Macro.h>
 
 #include <CCINIClass.h>
@@ -37,11 +39,13 @@ void MainConfig::LoadFromINIFile()
 		this->AllowTaunts          = pINI->ReadBool(pOptionsSection, "AllowTaunts", this->AllowTaunts);
 		this->DDrawHandlesClose    = pINI->ReadBool(pOptionsSection, "DDrawHandlesClose", this->DDrawHandlesClose);
 		this->DisableEdgeScrolling = pINI->ReadBool(pOptionsSection, "DisableEdgeScrolling", this->DisableEdgeScrolling);
-		this->MPDebug              = pINI->ReadBool(pOptionsSection, "MPDEBUG", this->MPDebug);
 		this->QuickExit            = pINI->ReadBool(pOptionsSection, "QuickExit", this->QuickExit);
 		this->SingleProcAffinity   = pINI->ReadBool(pOptionsSection, "SingleProcAffinity", this->SingleProcAffinity);
 		this->SkipScoreScreen      = pINI->ReadBool(pOptionsSection, "SkipScoreScreen", this->SkipScoreScreen);
 		this->SpeedControl         = pINI->ReadBool(pOptionsSection, "SpeedControl", this->SpeedControl);
+
+		// Keep the legacy [Options] MPDEBUG setting for compatibility; [Debug] MPDebug takes precedence.
+		this->MPDebug              = pINI->ReadBool(pOptionsSection, "MPDEBUG", this->MPDebug);
 	}
 
 	const char* pVideoSection = "Video";
@@ -51,6 +55,17 @@ void MainConfig::LoadFromINIFile()
 		this->NoWindowFrame  = pINI->ReadBool(pVideoSection, "NoWindowFrame", this->NoWindowFrame);
 		this->WindowedMode   = pINI->ReadBool(pVideoSection, "Video.Windowed", this->WindowedMode);
 	}
+
+	const char* pDebugSection = "Debug";
+	if (pINI->GetSection(pDebugSection))
+	{
+		this->DumpTypes          = this->DumpTypes || pINI->ReadBool(pDebugSection, "DumpTypes", this->DumpTypes);
+		this->ForceMultiplayer   = pINI->ReadBool(pDebugSection, "ForceMultiplayer", this->ForceMultiplayer);
+		this->MPDebug            = pINI->ReadBool(pDebugSection, "MPDebug", this->MPDebug);
+		this->MPDebugShow        = pINI->ReadBool(pDebugSection, "MPDebug.Show", this->MPDebugShow);
+		this->SkipCreateAppMutex = pINI->ReadBool(pDebugSection, "SkipCreateAppMutex", this->SkipCreateAppMutex);
+		this->WriteStatistics    = pINI->ReadBool(pDebugSection, "WriteStatistics", this->WriteStatistics);
+	}
 }
 
 void MainConfig::ApplyStaticOptions()
@@ -58,19 +73,8 @@ void MainConfig::ApplyStaticOptions()
 	if (this->MPDebug)
 	{
 		Game::EnableMPDebug     = true;
-		Game::DrawMPDebugStats  = true;
 		Game::EnableMPSyncDebug = true;
-
-		// Fixes text layout in the MPDebug panel
-		Patch::Apply_TYPED<DWORD>(0x542A19, { 312 });
-		Patch::Apply_TYPED<DWORD>(0x542AA6, { 322 });
-		Patch::Apply_TYPED<DWORD>(0x542B08, { 332 });
-		Patch::Apply_TYPED<DWORD>(0x542B72, { 342 });
-		Patch::Apply_TYPED<DWORD>(0x542BD4, { 352 });
-		Patch::Apply_TYPED<DWORD>(0x542C94, { 362 });
-		Patch::Apply_TYPED<DWORD>(0x542CF7, { 372 });
-		Patch::Apply_TYPED<DWORD>(0x542D5E, { 382 });
-		Patch::Apply_TYPED<DWORD>(0x542DC2, { 392 });
+		Game::DrawMPDebugStats  = this->MPDebugShow;
 	}
 
 	if (this->SingleProcAffinity)
@@ -92,13 +96,9 @@ void MainConfig::ApplyStaticOptions()
 	}
 
 	if (this->SpeedControl)
-	{
-		auto& speedControl = *reinterpret_cast<bool*>(0xA8EDDCu);
-		speedControl = true;
-	}
+		Game::SpeedControl = true;
 
-	auto& LANTaunts = *reinterpret_cast<bool*>(0xA8D110u);
-	LANTaunts = this->AllowTaunts;
+	SessionClass::Instance.LANTaunts = this->AllowTaunts;
 
 	// Set 3rd party ddraw.dll options
 	if (HMODULE hDDraw = LoadLibraryA("ddraw.dll"))

@@ -34,7 +34,6 @@ DEFINE_HOOK(0x6BD7C5, WinMain_SpawnerInit, 0x6)
 	{
 		Spawner::Init();
 
-
 		Patch::Apply_CALL(0x48CDD3, Spawner::StartGame); // Main_Game
 		Patch::Apply_CALL(0x48CFAA, Spawner::StartGame); // Main_Game
 
@@ -51,6 +50,9 @@ DEFINE_HOOK(0x6BD7C5, WinMain_SpawnerInit, 0x6)
 			Patch::Apply_CALL(0x7B3D75, NetHack::SendTo);   // UDPInterfaceClass::Message_Handler
 			Patch::Apply_CALL(0x7B3EEC, NetHack::RecvFrom); // UDPInterfaceClass::Message_Handler
 		}
+
+		// Keep the spawner-provided seed instead of generating a new one for campaign/skirmish.
+		Patch::Apply_LJMP(0x52FC5C, 0x52FDF9); // InitRandom
 
 		{ // Skip Intro, EA_WWLOGO and LoadScreen
 			Patch::Apply_LJMP(0x52CB50, 0x52CB6E); // InitIntro_Skip
@@ -70,6 +72,9 @@ DEFINE_HOOK(0x6BD7C5, WinMain_SpawnerInit, 0x6)
 
 		// Leaves bottom bar closed for losing players during last game frames
 		Patch::Apply_LJMP(0x6D1639, 0x6D1640); // TabClass_6D1610
+
+		// Allow surrendering to observe even when only one human is still playing
+		Patch::Apply_LJMP(0x4F1993, 0x4F19C4); // AbortMissionDialog_Init_SkipHumanCount
 
 		// Skip load *.PKT, *.YRO and *.YRM map files
 		Patch::Apply_LJMP(0x699AD9, 0x69A1B2); // SessionClass::Read_Scenario_Descriptions
@@ -211,15 +216,13 @@ DEFINE_HOOK_AGAIN(0x60D407, SomeFunc_InterceptMainLoop, 0x5);
 DEFINE_HOOK_AGAIN(0x608206, SomeFunc_InterceptMainLoop, 0x5);
 DEFINE_HOOK(0x48CE8A, SomeFunc_InterceptMainLoop, 0x5)
 {
-	/**
-	 *  Main loop.
-	 */
+	//  Main loop.
 	Game::MainLoop();
 
-	/**
-	 *  After loop.
-	 */
-	Spawner::After_Main_Loop();
+	// After loop.
+	if (Spawner::Enabled)
+		Spawner::After_Main_Loop();
+
 	return R->Origin() + 0x5;
 }
 
@@ -233,6 +236,9 @@ DEFINE_HOOK(0x52DAEF, Game_Start_ResetGlobal, 0x5)
 
 DEFINE_HOOK(0x686B20, INIClass_ReadScenario_AutoSave, 0x6)
 {
+	if (!Spawner::Enabled)
+		return 0;
+
 	/**
 	 *  Schedule the next autosave.
 	 */
@@ -245,6 +251,9 @@ DEFINE_HOOK(0x686B20, INIClass_ReadScenario_AutoSave, 0x6)
 // and reading the comments in Spawner::After_Main_Loop
 DEFINE_HOOK(0x4C7A14, EventClass_RespondToEvent_SaveGame, 0x5)
 {
+	if (!Spawner::Enabled)
+		return 0;
+
 	Spawner::RespondToSaveGame();
 	return 0x4C7B42;
 }
@@ -260,6 +269,9 @@ DEFINE_HOOK(0x67E6DA, LoadGame_AfterInit, 0x6)
 
 DEFINE_HOOK(0x686A9E, ReadScenario_InitSomeThings_SpecialHouseIsAlly, 0x6)
 {
+	if (!Spawner::Enabled)
+		return 0;
+
 	if (Spawner::GetConfig()->SpecialHouseIsAlly)
 		return 0;
 
@@ -268,6 +280,9 @@ DEFINE_HOOK(0x686A9E, ReadScenario_InitSomeThings_SpecialHouseIsAlly, 0x6)
 
 DEFINE_HOOK(0x686D46, ReadScenarioINI_MissionININame, 0x5)
 {
+	if (!Spawner::Enabled)
+		return 0;
+
 	LEA_STACK(CCFileClass*, pFile, STACK_OFFSET(0x174, -0xF0));
 
 	if (Spawner::GetConfig()->ReadMissionSection)
@@ -281,6 +296,9 @@ DEFINE_HOOK(0x686D46, ReadScenarioINI_MissionININame, 0x5)
 
 DEFINE_HOOK(0x65F57F, BriefingDialog_MissionININame, 0x6)
 {
+	if (!Spawner::Enabled)
+		return 0;
+
 	LEA_STACK(CCFileClass*, pFile, STACK_OFFSET(0x1D4, -0x16C));
 
 	if (Spawner::GetConfig()->ReadMissionSection)

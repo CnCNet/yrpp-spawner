@@ -24,7 +24,7 @@
 
 ListAddress ListAddress::Array[8] = {};
 
-bool NetHack::PortHack = true;
+bool NetHack::RequirePortMatch = false;
 
 u_short Tunnel::Id = 0;
 u_long  Tunnel::Ip = 0;
@@ -80,7 +80,7 @@ int WINAPI NetHack::RecvFrom(
 			continue;
 
 		// compare port
-		if (!NetHack::PortHack && src_addr->sin_port != player.Port)
+		if (NetHack::RequirePortMatch && src_addr->sin_port != player.Port)
 			continue;
 
 		// found it, set this index to source addr
@@ -108,6 +108,11 @@ int WINAPI Tunnel::SendTo(
 	// no processing if no tunnel
 	if (!Tunnel::Port)
 		return sendto(sockfd, buf, len, flags, (struct sockaddr*)dest_addr, addrlen);
+	if (len > sizeof(TempBuf) - 4)
+	{
+		WSASetLastError(WSAEMSGSIZE);
+		return SOCKET_ERROR;
+	}
 
 	// copy packet to our buffer
 	memcpy(TempBuf + 4, buf, len);
@@ -145,6 +150,11 @@ int WINAPI Tunnel::RecvFrom(
 	// no processing if returning error or less than 5 bytes of data
 	if (ret < 5 || *BufTo != Tunnel::Id)
 		return -1;
+	if (static_cast<size_t>(ret - 4) > len)
+	{
+		WSASetLastError(WSAEMSGSIZE);
+		return SOCKET_ERROR;
+	}
 
 	memcpy(buf, TempBuf + 4, ret - 4);
 
