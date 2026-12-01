@@ -62,6 +62,7 @@ void SpawnerConfig::LoadFromINIFile(CCINIClass* pINI)
 		AutoSaveInterval     = pINI->ReadInteger(pSettingsSection, "AutoSaveInterval", AutoSaveInterval);
 		NextAutoSaveNumber   = pINI->ReadInteger(pSettingsSection, "NextAutoSaveNumber", NextAutoSaveNumber);
 		ShowMPSaveGameButton = pINI->ReadBool(pSettingsSection, "ShowMPSaveGameButton", ShowMPSaveGameButton);
+		DisableSaveLoad      = pINI->ReadBool(pSettingsSection, "DisableSaveLoad", DisableSaveLoad);
 	}
 
 	{ // Scenario Options
@@ -120,6 +121,7 @@ void SpawnerConfig::LoadFromINIFile(CCINIClass* pINI)
 		DefeatedBecomesObserver  = pINI->ReadBool(pSettingsSection, "DefeatedBecomesObserver", DefeatedBecomesObserver);
 		Observer_ShowAIOnSidebar = pINI->ReadBool(pSettingsSection, "Observer.ShowAIOnSidebar", Observer_ShowAIOnSidebar);
 		DisableChat              = pINI->ReadBool(pSettingsSection, "DisableChat", DisableChat);
+		HardcoreMode             = pINI->ReadBool(pSettingsSection, "HardcoreMode", HardcoreMode);
 	}
 }
 

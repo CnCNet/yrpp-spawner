@@ -104,6 +104,7 @@ public:
 	int AutoSaveInterval;
 	int NextAutoSaveNumber;
 	bool ShowMPSaveGameButton;
+	bool DisableSaveLoad;
 
 	// Scenario Options
 	int  Seed;
@@ -149,6 +150,7 @@ public:
 	bool DefeatedBecomesObserver;
 	bool Observer_ShowAIOnSidebar;
 	bool DisableChat;
+	bool HardcoreMode;
 
 	SpawnerConfig() // default values
 		// Game Mode Options
@@ -181,6 +183,7 @@ public:
 		, AutoSaveInterval { 7200 }
 		, NextAutoSaveNumber { 0 }
 		, ShowMPSaveGameButton { true }
+		, DisableSaveLoad { false }
 
 		// Scenario Options
 		, Seed { 0 }
@@ -246,6 +249,7 @@ public:
 		, DefeatedBecomesObserver { false }
 		, Observer_ShowAIOnSidebar { false }
 		, DisableChat { false }
+		, HardcoreMode { false }
 	{ }
 
 	void LoadFromINIFile(CCINIClass* pINI);
