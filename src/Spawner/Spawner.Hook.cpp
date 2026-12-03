@@ -41,12 +41,6 @@ DEFINE_HOOK(0x6BD7C5, WinMain_SpawnerInit, 0x6)
 			Patch::Apply_CALL(0x68745E, Spawner::AssignHouses); // Read_Scenario_INI
 			Patch::Apply_CALL(0x68ACFF, Spawner::AssignHouses); // ScenarioClass::Read_INI
 
-			// Skip negative starting points before using them as waypoint indices.
-			Patch::Apply_RAW(0x5D6C18, { // MPGameModeClass::StartingPositionsToHouseBaseCells
-				0x83, 0xFE, 0x00, // cmp esi, 0
-				0x7C, 0x19        // jl 0x5D6C36
-			});
-
 			Patch::Apply_LJMP(0x5D74A0, 0x5D7570);   // MPGameModeClass_AllyTeams
 			Patch::Apply_LJMP(0x501721, 0x501736);   // HouseClass_ComputerParanoid
 		}

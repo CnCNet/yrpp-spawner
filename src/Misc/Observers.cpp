@@ -24,14 +24,6 @@
 
 #pragma region HouseClass is Observer
 
-// Skip set spawn point for all observers
-DEFINE_HOOK(0x5D69BF, MPGameMode__AssignStartingPositions_SetObserverSpawn, 0x5)
-{
-	return Spawner::Enabled
-		? 0x5D69D1
-		: 0;
-}
-
 // Skip score field for all observers
 DEFINE_HOOK(0x5C98E5, MultiplayerScore__5C98A0_SkipObserverScore, 0x6)
 {
