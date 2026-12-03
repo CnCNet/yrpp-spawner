@@ -25,6 +25,7 @@
     <!-- Ext -->
     <ClCompile Include="$(ThisDir)\src\Ext\Event\Body.cpp" />
     <ClCompile Include="$(ThisDir)\src\Ext\INIClass\Body.cpp" />
+    <ClCompile Include="$(ThisDir)\src\Ext\Session\Body.cpp" />
     <!-- CnCNetYR -->
     <ClCompile Include="$(ThisDir)\src\CnCNetYR\AppIcon.cpp" />
     <ClCompile Include="$(ThisDir)\src\CnCNetYR\Misc.cpp" />
@@ -70,6 +71,9 @@
     <ClCompile Include="$(ThisDir)\src\Spawner\Spawner.Hook.StartingPositions.cpp" />
     <ClCompile Include="$(ThisDir)\src\Spawner\Statistics.cpp" />
     <!-- UI -->
+    <ClCompile Include="$(ThisDir)\src\UI\DesyncDialog.cpp" />
+    <ClCompile Include="$(ThisDir)\src\UI\DesyncDialog.Hook.cpp" />
+    <ResourceCompile Include="$(ThisDir)\src\UI\DesyncDialog.rc" />
     <ClCompile Include="$(ThisDir)\src\UI\Hooks.DialogsEscape.cpp" />
     <ClCompile Include="$(ThisDir)\src\UI\Hooks.SaveButton.cpp" />
     <!-- Utilities -->
@@ -85,14 +89,18 @@
     <!-- Ext -->
     <ClInclude Include="$(ThisDir)\src\Ext\Event\Body.h" />
     <ClInclude Include="$(ThisDir)\src\Ext\INIClass\Body.h" />
+    <ClInclude Include="$(ThisDir)\src\Ext\Session\Body.h" />
     <!-- CnCNetYR -->
     <ClInclude Include="$(ThisDir)\src\CnCNetYR\Ra2Mode.h" />
     <!-- Misc -->
+    <ClInclude Include="$(ThisDir)\src\UI\DesyncDialog.h" />
+    <ClInclude Include="$(ThisDir)\src\UI\DesyncDialog.Resource.h" />
     <ClInclude Include="$(ThisDir)\src\Misc\Bugfixes.Desyncs.h" />
     <!-- Misc/Blowfish -->
     <ClInclude Include="$(ThisDir)\src\Misc\Blowfish\blowfish.h" />
     <!-- Spawner -->
     <ClInclude Include="$(ThisDir)\src\Spawner\NetHack.h" />
+    <ClInclude Include="$(ThisDir)\src\Spawner\GlobalPacketExt.h" />
     <ClInclude Include="$(ThisDir)\src\Spawner\ProtocolZero.h" />
     <ClInclude Include="$(ThisDir)\src\Spawner\ProtocolZero.LatencyLevel.h" />
     <ClInclude Include="$(ThisDir)\src\Spawner\Spawner.Config.h" />
