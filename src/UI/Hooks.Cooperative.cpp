@@ -3,6 +3,7 @@
 
 #include <CCINIClass.h>
 #include <GameStrings.h>
+#include <HouseClass.h>
 #include <MPGameModeClass.h>
 #include <OwnerDraw.h>
 #include <ScenarioClass.h>
@@ -68,6 +69,28 @@ DEFINE_HOOK(0x653905, RadarClass_AI_CooperativeDiplomacyButton, 0x5)
 
 	return IsSpawnerCooperativeMatch()
 		? ShowDiplomacy
+		: Continue;
+}
+
+// Use the stock alliance indicators, but lock the checkbox in co-op.
+DEFINE_HOOK(0x657ECF, RadarClass_Diplomacy_ShowLockedCooperativeAlliance, 0x6)
+{
+	if (!IsSpawnerCooperativeMatch() || HouseClass::IsCurrentPlayerObserver())
+		return 0;
+
+	enum { InitializeAllianceCheckbox = 0x657EFB };
+	GET(HWND, hAllianceCheckbox, EBP);
+	Imports::EnableWindow(hAllianceCheckbox, FALSE);
+
+	return InitializeAllianceCheckbox;
+}
+
+// Reject alliance commands from the locked diplomacy controls.
+DEFINE_HOOK(0x65821E, RadarClass_Diplomacy_BlockCooperativeAllianceCommand, 0x7)
+{
+	enum { Continue = 0, IgnoreCommand = 0x658319 };
+	return IsSpawnerCooperativeMatch()
+		? IgnoreCommand
 		: Continue;
 }
 
