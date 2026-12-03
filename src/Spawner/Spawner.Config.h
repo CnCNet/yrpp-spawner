@@ -114,6 +114,7 @@ public:
 	int  Tournament;
 	DWORD WOLGameID;
 	char ScenarioName[260];
+	char MapID[260];
 	char MapHash[0xff];
 	wchar_t UIMapName[45];
 	bool ReadMissionSection;
@@ -191,6 +192,7 @@ public:
 		, Tournament { 0 }
 		, WOLGameID { 0xDEADBEEF }
 		, ScenarioName { "spawnmap.ini" }
+		, MapID { "" }
 		, MapHash { "" }
 		, UIMapName { L"" }
 		, ReadMissionSection { false }
@@ -251,4 +253,5 @@ public:
 	{ }
 
 	void LoadFromINIFile(CCINIClass* pINI);
+	bool GetMapNameFromMapID(char* pBuffer, std::size_t bufferSize) const;
 };
