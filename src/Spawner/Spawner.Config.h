@@ -74,6 +74,8 @@ class SpawnerConfig
 	};
 
 public:
+	static constexpr char FileName[] = "SPAWN.INI";
+
 	// Game Mode Options
 	int  MPModeIndex;
 	bool Bases;
@@ -103,6 +105,7 @@ public:
 	int AutoSaveCount;
 	int AutoSaveInterval;
 	int NextAutoSaveNumber;
+	bool ShowMPSaveGameButton;
 
 	// Scenario Options
 	int  Seed;
@@ -111,6 +114,7 @@ public:
 	int  Tournament;
 	DWORD WOLGameID;
 	char ScenarioName[260];
+	char MapID[260];
 	char MapHash[0xff];
 	wchar_t UIMapName[45];
 	bool ReadMissionSection;
@@ -180,6 +184,7 @@ public:
 		, AutoSaveCount { 5 }
 		, AutoSaveInterval { 7200 }
 		, NextAutoSaveNumber { 0 }
+		, ShowMPSaveGameButton { true }
 
 		// Scenario Options
 		, Seed { 0 }
@@ -188,6 +193,7 @@ public:
 		, Tournament { 0 }
 		, WOLGameID { 0xDEADBEEF }
 		, ScenarioName { "spawnmap.ini" }
+		, MapID { "" }
 		, MapHash { "" }
 		, UIMapName { L"" }
 		, ReadMissionSection { false }
@@ -249,4 +255,5 @@ public:
 	{ }
 
 	void LoadFromINIFile(CCINIClass* pINI);
+	bool GetMapNameFromMapID(char* pBuffer, std::size_t bufferSize) const;
 };

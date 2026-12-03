@@ -43,8 +43,10 @@
 
 #include <cassert>
 
+#if !defined(IS_HARDENED_VER) && !defined(IS_CNCNET_YR_VER)
 bool Spawner::Enabled = false;
-bool Spawner::Active = false;
+#endif
+bool Spawner::Started = false;
 std::unique_ptr<SpawnerConfig> Spawner::Config = nullptr;
 bool Spawner::DoSave = false;
 int Spawner::NextAutoSaveFrame = -1;
@@ -54,17 +56,17 @@ void Spawner::Init()
 {
 	Spawner::Config = std::make_unique<SpawnerConfig>();
 
-	auto pINI = CCINIClass::LoadINIFile("SPAWN.INI");
+	auto pINI = CCINIClass::LoadINIFile(SpawnerConfig::FileName);
 	Spawner::Config->LoadFromINIFile(pINI);
 	CCINIClass::UnloadINIFile(pINI);
 }
 
 bool Spawner::StartGame()
 {
-	if (Spawner::Active)
+	if (Spawner::Started)
 		return false;
 
-	Spawner::Active = true;
+	Spawner::Started = true;
 	Game::IsActive = true;
 	Game::InitUIStuff();
 
@@ -279,13 +281,16 @@ bool Spawner::StartScenario(const char* pScenarioName)
 
 			if (playerIndex > 0)
 			{
-				pNode->Address.sin_addr.s_addr = playerIndex;
+				const auto playerPort = static_cast<u_short>(pPlayer->Port);
+				const auto listenPort = static_cast<u_short>(Spawner::Config->ListenPort);
 
-				const auto Ip = inet_addr(pPlayer->Ip);
-				const auto Port = htons((u_short)pPlayer->Port);
-				ListAddress::Array[playerIndex - 1].Ip = Ip;
-				ListAddress::Array[playerIndex - 1].Port = Port;
-				if (Port != (u_short)Spawner::Config->ListenPort)
+				pNode->Address.sin_addr.s_addr = playerIndex;
+				ListAddress::Array[playerIndex - 1].Ip = inet_addr(pPlayer->Ip);
+				ListAddress::Array[playerIndex - 1].Port = htons(playerPort);
+
+				// Accumulate this flag across all players in the loop.
+				// Do not overwrite it on each iteration.
+				if (playerPort != listenPort)
 					NetHack::RequirePortMatch = true;
 			}
 		}
@@ -319,7 +324,7 @@ bool Spawner::StartScenario(const char* pScenarioName)
 		// because Ares has LoadScreenText.Color and Phobos has Starkku's PR #1145
 		// 2025-05-28: Moved to a hook in Spawner.Hook.cpp - Starkku
 		// if (Spawner::Config->ReadMissionSection) // before parsing
-		//	 Patch::Apply_RAW(0x839724, "Spawn.ini");
+		// Patch::Apply_RAW(0x839724, "Spawn.ini");
 
 		bool result = ScenarioClass::StartScenario(pScenarioName, 1, 0);
 
@@ -431,6 +436,10 @@ void Spawner::InitNetwork()
 	Tunnel::Id = htons((u_short)pSpawnerConfig->TunnelId);
 	Tunnel::Ip = inet_addr(pSpawnerConfig->TunnelIp);
 	Tunnel::Port = htons((u_short)pSpawnerConfig->TunnelPort);
+
+	// Tunnel packets identify players by their tunnel IDs in the port field.
+	if (Tunnel::Port)
+		NetHack::RequirePortMatch = true;
 
 	UDPInterfaceClass::UDPListenPort = Tunnel::Port ? 0 : (u_short)pSpawnerConfig->ListenPort;
 
@@ -635,6 +644,9 @@ void Spawner::RespondToSaveGame()
  */
 void Spawner::After_Main_Loop()
 {
+	if (!Spawner::Enabled)
+		return;
+
 	auto pConfig = Spawner::GetConfig();
 
 	const bool doSaveSP =
@@ -643,8 +655,7 @@ void Spawner::After_Main_Loop()
 		&& pConfig->AutoSaveInterval > 0;
 
 	const bool doSaveMP =
-		Spawner::Active
-		&& SessionClass::Instance.GameMode == GameMode::LAN
+		SessionClass::Instance.GameMode == GameMode::LAN
 		&& pConfig->AutoSaveInterval > 0;
 
 	const bool isAutoSaving = (doSaveSP || doSaveMP)

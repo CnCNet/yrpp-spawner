@@ -41,12 +41,16 @@
     <ClCompile Include="$(ThisDir)\src\Misc\Bugfixes.LocalInterfaces.cpp" />
     <ClCompile Include="$(ThisDir)\src\Misc\CopyProtection.cpp" />
     <ClCompile Include="$(ThisDir)\src\Misc\DisableEdgeScrolling.cpp" />
+    <ClCompile Include="$(ThisDir)\src\Misc\GameSpeed.cpp" />
     <ClCompile Include="$(ThisDir)\src\Misc\InGameChat.cpp" />
+    <ClCompile Include="$(ThisDir)\src\Misc\MPDebug.cpp" />
     <ClCompile Include="$(ThisDir)\src\Misc\NoCD.cpp" />
     <ClCompile Include="$(ThisDir)\src\Misc\Observers.cpp" />
     <ClCompile Include="$(ThisDir)\src\Misc\Observers.Visibility.cpp" />
     <ClCompile Include="$(ThisDir)\src\Misc\QuickExit.cpp" />
+    <ClCompile Include="$(ThisDir)\src\Misc\Radar.CameraDrag.cpp" />
     <ClCompile Include="$(ThisDir)\src\Misc\SavedGamesInSubdir.cpp" />
+    <ClCompile Include="$(ThisDir)\src\Misc\SilentCheer.cpp" />
     <ClCompile Include="$(ThisDir)\src\Misc\SkipCreateAppMutex.cpp" />
     <ClCompile Include="$(ThisDir)\src\Misc\SkipScoreScreen.cpp" />
     <ClCompile Include="$(ThisDir)\src\Misc\VideoMode.cpp" />
@@ -64,14 +68,14 @@
     <ClCompile Include="$(ThisDir)\src\Spawner\Spawner.Config.cpp" />
     <ClCompile Include="$(ThisDir)\src\Spawner\Spawner.cpp" />
     <ClCompile Include="$(ThisDir)\src\Spawner\Spawner.Hook.cpp" />
+    <ClCompile Include="$(ThisDir)\src\Spawner\Spawner.Hook.StartingPositions.cpp" />
     <ClCompile Include="$(ThisDir)\src\Spawner\Statistics.cpp" />
     <!-- UI -->
     <ClCompile Include="$(ThisDir)\src\UI\DesyncDialog.cpp" />
     <ClCompile Include="$(ThisDir)\src\UI\DesyncDialog.Hook.cpp" />
-    <ClCompile Include="$(ThisDir)\src\UI\Dialogs.cpp" />
-    <ClCompile Include="$(ThisDir)\src\UI\Hooks.cpp" />
     <ResourceCompile Include="$(ThisDir)\src\UI\DesyncDialog.rc" />
-    <ResourceCompile Include="$(ThisDir)\src\UI\MultiplayerGameOptionsDialog.rc" />
+    <ClCompile Include="$(ThisDir)\src\UI\Hooks.DialogsEscape.cpp" />
+    <ClCompile Include="$(ThisDir)\src\UI\Hooks.SaveButton.cpp" />
     <!-- Utilities -->
     <ClCompile Include="$(ThisDir)\src\Utilities\Debug.cpp" />
     <ClCompile Include="$(ThisDir)\src\Utilities\Patch.cpp" />
@@ -89,7 +93,6 @@
     <!-- CnCNetYR -->
     <ClInclude Include="$(ThisDir)\src\CnCNetYR\Ra2Mode.h" />
     <!-- Misc -->
-    <ClInclude Include="$(ThisDir)\src\UI\Dialogs.h" />
     <ClInclude Include="$(ThisDir)\src\UI\DesyncDialog.h" />
     <ClInclude Include="$(ThisDir)\src\UI\DesyncDialog.Resource.h" />
     <ClInclude Include="$(ThisDir)\src\Misc\Bugfixes.Desyncs.h" />

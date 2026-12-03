@@ -393,7 +393,7 @@ namespace FPStateGuard
 		if (logged < 10)
 		{
 			++logged;
-			Debug::Log("[Spawner] Repaired corrupted SSE FP state at %s: MXCSR %04X -> %04X (GPU driver bug, see cnc-ddraw#453)\n",
+			Debug::Log("Repaired corrupted SSE FP state at %s: MXCSR %04X -> %04X (GPU driver bug, see cnc-ddraw#453)\n",
 				pSite, mxcsr & 0xFFFF, DefaultMxcsr);
 		}
 	}
@@ -410,3 +410,11 @@ DEFINE_HOOK(0x55B4E1, LogicClass_Update_RepairFPState, 0x5)
 	FPStateGuard::Repair("LogicFrameBegin");
 	return 0;
 }
+
+// The sync check is skipped for the first 256 frames of a game, but the game sets that to the current
+// frame + 256. After loading a save from frame F, no desync is detected until frame 2F + 256.
+// Make it 256 frames from the load.
+DEFINE_PATCH(0x647849,
+	0xB8, 0x00, 0x01, 0x00, 0x00, // mov  eax, 100h
+	0x90                          // nop
+);

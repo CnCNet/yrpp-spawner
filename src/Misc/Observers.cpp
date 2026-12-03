@@ -24,14 +24,6 @@
 
 #pragma region HouseClass is Observer
 
-// Skip set spawn point for all observers
-DEFINE_HOOK(0x5D69BF, MPGameMode__AssignStartingPositions_SetObserverSpawn, 0x5)
-{
-	return Spawner::Enabled
-		? 0x5D69D1
-		: 0;
-}
-
 // Skip score field for all observers
 DEFINE_HOOK(0x5C98E5, MultiplayerScore__5C98A0_SkipObserverScore, 0x6)
 {
@@ -43,19 +35,18 @@ DEFINE_HOOK(0x5C98E5, MultiplayerScore__5C98A0_SkipObserverScore, 0x6)
 		: Show;
 }
 
-// Use correct colors in diplomacy menu for all observers
-DEFINE_HOOK(0x6583B2, RadarClass__658330_SetObserverColorScheme, 0x5)
+// Reserve LightGrey for players who started as observers.
+DEFINE_HOOK(0x65838B, RadarClass_Diplomacy_SetObserverColorScheme, 0x5)
 {
 	if (!Spawner::Enabled)
 		return 0;
 
-	enum { SelectLightGrey = 0x658397 };
+	enum { ContinueColorSelection = 0x658390 };
 	GET(HouseClass*, pHouse, EBX);
 
-	if (pHouse->IsHumanPlayer && pHouse->IsInitiallyObserver())
-		return SelectLightGrey;
-
-	return 0;
+	// The original comparison selects LightGrey when EAX matches the row's house.
+	R->EAX(pHouse->IsInitiallyObserver() ? pHouse : nullptr);
+	return ContinueColorSelection;
 }
 
 // Use correct flag icon in diplomacy menu for all observers
@@ -73,21 +64,34 @@ DEFINE_HOOK(0x658473, RadarClass__658330_SetObserverFlag, 0x5)
 
 #pragma endregion HouseClass is Observer
 
-DEFINE_HOOK(0x4E20BA, GameControlsClass__SomeDialog, 0x5)
+#pragma region Curent player is Observer
+
+// For initial observers, finish activation on the next animation tick.
+// The game already holds the final frame in EDI, so no frame count is hardcoded here.
+DEFINE_HOOK(0x653282, RadarClass_DrawIt_SkipInitialObserverActivation, 0x6)
 {
-	enum { AllowControlSpeed = 0x4E211A, ForbidControlSpeed = 0x4E20C3 };
+	if (!Spawner::Enabled || !HouseClass::IsCurrentPlayerObserver())
+		return 0;
 
-	if (Spawner::Enabled && Spawner::GetConfig()->DisableGameSpeed)
-		return ForbidControlSpeed;
+	enum { CompleteActivation = 0x65328C };
+	if (HouseClass::CurrentPlayer->IsInitiallyObserver())
+		return CompleteActivation;
 
-	// Allow skirmish observer to control gamespeed (vanilla game doesn't allow this)
-	// TODO: Allow control speed in skirmish if all human players is Observer
-	return (SessionClass::IsSkirmish() && Game::ObserverMode)
-		? AllowControlSpeed
-		: 0;
+	return 0;
 }
 
-#pragma region Curent player is Observer
+// Skip the RadarOn sound for initial observers while keeping the normal activation logic.
+DEFINE_HOOK(0x656C1B, RadarClass_ChangeState_SkipInitialObserverActivationSound, 0x5)
+{
+	if (!Spawner::Enabled || !HouseClass::IsCurrentPlayerObserver())
+		return 0;
+
+	enum { SkipActivationSound = 0x656C37 };
+	if (HouseClass::CurrentPlayer->IsInitiallyObserver())
+		return SkipActivationSound;
+
+	return 0;
+}
 
 DEFINE_HOOK(0x5533E0, LoadProgressMgr__Draw_SetBackground, 0x5)
 {
@@ -193,7 +197,9 @@ DEFINE_HOOK(0x6A57E2, SidebarClass__InitIO_ShowHouseOnObserverSidebar2, 0xA)
 }
 
 // Don't set LightGrey ColorScheme for failed observers
-DEFINE_JUMP(LJMP, 0x6A91F7, 0x6A9212); // SidebarClass_StripClass_AI
+DEFINE_JUMP(LJMP, 0x6A5694, 0x6A56AD); // SidebarClass::Init_IO
+DEFINE_JUMP(LJMP, 0x6A9142, 0x6A915B); // SidebarClass::StripClass::AI, the compare
+DEFINE_JUMP(LJMP, 0x6A91EE, 0x6A9208); // SidebarClass::StripClass::AI, the update
 
 #pragma endregion Show house on Observer sidebar
 
