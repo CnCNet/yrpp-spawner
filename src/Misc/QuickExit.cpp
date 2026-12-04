@@ -21,6 +21,8 @@
 #include <Helpers/Macro.h>
 #include <HouseClass.h>
 #include <EventClass.h>
+#include <OwnerDraw.h>
+#include <Unsorted.h>
 
 namespace
 {
@@ -28,10 +30,17 @@ namespace
 	{
 		None,
 		WaitingForMultiplayerExit,
-		ReadyToExit
+		ReadyToExit,
+		ReturningThroughWinMain
 	};
 
 	QuickExitState ExitState = QuickExitState::None;
+
+	void MarkReadyToExit()
+	{
+		ExitState = QuickExitState::ReadyToExit;
+		Game::IsActive = false;
+	}
 }
 
 DEFINE_HOOK(0x77786B, MainWindowProc_HandleRageQuit, 0x5)
@@ -47,8 +56,7 @@ DEFINE_HOOK(0x77786B, MainWindowProc_HandleRageQuit, 0x5)
 		}
 		else
 		{
-			ExitState = QuickExitState::ReadyToExit;
-			Game::IsActive = false;
+			MarkReadyToExit();
 		}
 	}
 
@@ -64,6 +72,24 @@ DEFINE_HOOK(0x623125, OwnerDrawLoop_HandleRageQuit, 0x5)
 		: Continue;
 }
 
+// Score dialogs pump the callback loop and close when their result is set.
+DEFINE_HOOK(0x60D417, ScoreDialog_CloseOnQuickExit, 0x6)
+{
+	if (ExitState != QuickExitState::ReadyToExit)
+		return 0;
+
+	enum { MultiplayerScoreDialog = 264, ContinueResult = 1 };
+	GET(HWND, hDialog, ESI);
+	const auto pDialog = OwnerDraw::Dialogs.try_get(hDialog);
+	if (pDialog && pDialog->DialogID == MultiplayerScoreDialog)
+	{
+		REF_STACK(int, result, STACK_OFFSET(0x8, -0x4));
+		result = ContinueResult;
+	}
+
+	return 0;
+}
+
 DEFINE_HOOK(0x6BE091, WinMain_AfterGameLoop_HandleQuickExit, 0x6)
 {
 	enum { ContinueShutdown = 0x0, ReturnFromWinMain = 0x6BE163 };
@@ -71,9 +97,22 @@ DEFINE_HOOK(0x6BE091, WinMain_AfterGameLoop_HandleQuickExit, 0x6)
 	if (!Main::GetConfig()->QuickExit)
 		return ContinueShutdown;
 
+	if (ExitState == QuickExitState::ReadyToExit)
+		ExitState = QuickExitState::ReturningThroughWinMain;
+
 	// Return through the game entry point so shutdown hooks can archive the debug log.
 	R->EAX(0);
 	return ReturnFromWinMain;
+}
+
+// Ares archives the log in the entry point before calling the game's CRT exit.
+DEFINE_HOOK(0x7CBDDC, CRTExit_SkipCleanupAfterQuickExit, 0x8)
+{
+	if (ExitState != QuickExitState::ReturningThroughWinMain)
+		return 0;
+
+	GET_STACK(UINT, exitCode, STACK_OFFSET(0x0, 0x4));
+	ExitProcess(exitCode);
 }
 
 DEFINE_HOOK(0x686570, DoAbort_HandleQuickExit, 0x5)
@@ -84,18 +123,20 @@ DEFINE_HOOK(0x686570, DoAbort_HandleQuickExit, 0x5)
 		return ContinueAbort;
 
 	// The multiplayer exit events have already had a chance to run.
-	ExitState = QuickExitState::ReadyToExit;
-	Game::IsActive = false;
+	MarkReadyToExit();
 	return ReturnFromAbort;
 }
 
-DEFINE_HOOK(0x48CEAF, MainGame_ReturnAfterQuickExit, 0x5)
+DEFINE_HOOK(0x48CEAA, MainGame_SkipUIReloadOnQuickExit, 0x5)
 {
-	enum { ContinueShutdown = 0x0, ReturnFromMainGame = 0x48CFC6 };
+	enum { ContinueShutdown = 0x48CEAF, ReturnFromMainGame = 0x48CFC6 };
 
-	return ExitState == QuickExitState::ReadyToExit
-		? ReturnFromMainGame
-		: ContinueShutdown;
+	if (ExitState == QuickExitState::ReadyToExit)
+		return ReturnFromMainGame;
+
+	// Execute the displaced relative call from its original target.
+	Game::ReloadUIResources();
+	return ContinueShutdown;
 }
 
 DEFINE_HOOK(0x48CDD8, MainGame_HandleQuickExitAfterInitialGameSelection, 0x8)
