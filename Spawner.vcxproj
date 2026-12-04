@@ -70,6 +70,7 @@
     <ClCompile Include="$(ThisDir)\src\Spawner\Spawner.Hook.StartingPositions.cpp" />
     <ClCompile Include="$(ThisDir)\src\Spawner\Statistics.cpp" />
     <!-- UI -->
+    <ClCompile Include="$(ThisDir)\src\UI\Hooks.Cooperative.cpp" />
     <ClCompile Include="$(ThisDir)\src\UI\Hooks.DialogsEscape.cpp" />
     <ClCompile Include="$(ThisDir)\src\UI\Hooks.SaveButton.cpp" />
     <!-- Utilities -->
