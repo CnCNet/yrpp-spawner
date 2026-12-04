@@ -29,6 +29,7 @@ namespace
 	enum class QuickExitState
 	{
 		None,
+		MultiplayerExitRequested,
 		WaitingForMultiplayerExit,
 		ReadyToExit,
 		ReturningThroughWinMain
@@ -45,21 +46,39 @@ namespace
 
 DEFINE_HOOK(0x77786B, MainWindowProc_HandleRageQuit, 0x5)
 {
-	if (Main::GetConfig()->QuickExit)
-	{
-		if (Game::IsActive && HouseClass::CurrentPlayer && SessionClass::IsMultiplayer() && !Game::ScoreStuffLoad)
-		{
-			ExitState = QuickExitState::WaitingForMultiplayerExit;
+	if (!Main::GetConfig()->QuickExit || ExitState != QuickExitState::None)
+		return 0;
 
-			EventClass::OutList.Add(EventClass(HouseClass::CurrentPlayer->ArrayIndex, EventType::Destruct));
-			EventClass::OutList.Add(EventClass(HouseClass::CurrentPlayer->ArrayIndex, EventType::Exit));
-		}
-		else
-		{
-			MarkReadyToExit();
-		}
+	if (Game::IsActive && SessionClass::IsMultiplayer() && !Game::ScoreStuffLoad)
+	{
+		ExitState = QuickExitState::MultiplayerExitRequested;
+		return 0;
 	}
 
+	MarkReadyToExit();
+	return 0;
+}
+
+// A close request can arrive during scenario setup, before the local house has an index.
+DEFINE_HOOK(0x55DDA0, MainLoop_AfterRender_QueueQuickExit, 0x5)
+{
+	if (ExitState != QuickExitState::MultiplayerExitRequested || Unsorted::ScenarioInit)
+		return 0;
+
+	const auto pPlayer = HouseClass::CurrentPlayer;
+	if (!pPlayer || pPlayer->ArrayIndex < 0)
+	{
+		MarkReadyToExit();
+		return 0;
+	}
+
+	if (EventClass::OutList.Count > EventClass::MAX_EVENTS - 2)
+		return 0;
+
+	const int playerIndex = pPlayer->ArrayIndex;
+	EventClass::OutList.Add(EventClass(playerIndex, EventType::Destruct));
+	EventClass::OutList.Add(EventClass(playerIndex, EventType::Exit));
+	ExitState = QuickExitState::WaitingForMultiplayerExit;
 	return 0;
 }
 
@@ -147,6 +166,12 @@ DEFINE_HOOK(0x48CDD8, MainGame_HandleQuickExitAfterInitialGameSelection, 0x8)
 		return ReturnFromMainGame;
 
 	GET(unsigned char, gameSelected, EAX);
+	if (!gameSelected && ExitState == QuickExitState::MultiplayerExitRequested)
+	{
+		MarkReadyToExit();
+		return ReturnFromMainGame;
+	}
+
 	return gameSelected
 		? StartGame
 		: ReleaseMouse;
@@ -160,6 +185,12 @@ DEFINE_HOOK(0x48CFAF, MainGame_HandleQuickExitAfterNextGameSelection, 0x8)
 		return ReturnFromMainGame;
 
 	GET(unsigned char, gameSelected, EAX);
+	if (!gameSelected && ExitState == QuickExitState::MultiplayerExitRequested)
+	{
+		MarkReadyToExit();
+		return ReturnFromMainGame;
+	}
+
 	return gameSelected
 		? StartGame
 		: ReleaseMouse;

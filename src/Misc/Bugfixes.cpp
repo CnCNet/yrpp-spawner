@@ -18,6 +18,7 @@
 */
 
 #include <Utilities/Macro.h>
+#include <EventClass.h>
 #include <ProgressScreenClass.h>
 #include <SessionClass.h>
 #include <Unsorted.h>
@@ -114,4 +115,16 @@ DEFINE_HOOK(0x48DAA3, NetworkCallBack_ProgressNeverBack, 0x6)
 		return Skip;
 
 	return 0;
+}
+
+// Skip Empty events before Ares can turn type 0 into index -1 and crash
+// by jumping through an entry outside the event dispatch table.
+DEFINE_HOOK(0x4C6CC8, EventClass_Execute_SkipEmpty, 0x5)
+{
+	enum { Continue = 0x0, FinishEvent = 0x4C8109 };
+	GET(const EventClass*, pEvent, ESI);
+
+	return pEvent->Type == EventType::Empty
+		? FinishEvent
+		: Continue;
 }
