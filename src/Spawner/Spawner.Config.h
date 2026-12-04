@@ -106,6 +106,7 @@ public:
 	int AutoSaveInterval;
 	int NextAutoSaveNumber;
 	bool ShowMPSaveGameButton;
+	bool DisableSaveLoad;
 
 	// Scenario Options
 	int  Seed;
@@ -184,6 +185,7 @@ public:
 		, AutoSaveInterval { 7200 }
 		, NextAutoSaveNumber { 0 }
 		, ShowMPSaveGameButton { true }
+		, DisableSaveLoad { false }
 
 		// Scenario Options
 		, Seed { 0 }
