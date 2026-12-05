@@ -17,7 +17,7 @@
 *  along with this program.If not, see <http://www.gnu.org/licenses/>.
 */
 
-// Tactical::Cell_Shadow (0x6D8700, TacticalClass::GetOcclusion): the shroud edge shape of a cell,
+// Tactical::GetOcclusion (0x6D8700, TacticalClass::GetOcclusion): the shroud edge shape of a cell,
 // from the shroud bits of the cell and its eight neighbours. Units call it for a ring of cells
 // around themselves whenever they move or change height, so hovering jumpjets call it hundreds of
 // times a frame each. The original makes nine out-of-line MapClass::operator[] calls and rebuilds
@@ -76,15 +76,59 @@ namespace
 
 class TacticalClassPerf final : public TacticalClass
 {
-public:
-	int _GetOcclusion(const CellStruct& cell, bool useAlt) const
+	static __forceinline int ComputeShroudFrame(const volatile CellStruct& cell)
 	{
-		const volatile CellStruct& current = cell;
-		if (!useAlt)
-			return ShadowOf(current, &CellClass::AltFlags, AltCellFlags::Clear, AltCellFlags::Mapped);
+		return ShadowOf(cell, &CellClass::AltFlags, AltCellFlags::Clear, AltCellFlags::Mapped);
+	}
 
-		return ShadowOf(current, &CellClass::Flags, CellFlags::CenterRevealed | CellFlags::EdgeRevealed, CellFlags::EdgeRevealed);
+	static __forceinline int ComputeFogFrame(const volatile CellStruct& cell)
+	{
+		return ShadowOf(cell, &CellClass::Flags, CellFlags::CenterRevealed | CellFlags::EdgeRevealed, CellFlags::EdgeRevealed);
+	}
+
+public:
+	// The original callers pass a flag on the stack, so both fixed-mode entries keep that slot.
+	int GetShroudFrame(const volatile CellStruct& cell, bool useShroudFrame = false) const
+	{
+		return ComputeShroudFrame(cell);
+	}
+
+	int GetFogFrame(const volatile CellStruct& cell, bool useShroudFrame = true) const
+	{
+		return ComputeFogFrame(cell);
+	}
+
+	int GetOcclusion(const volatile CellStruct& cell, bool useShroudFrame) const
+	{
+		if (!useShroudFrame) [[likely]]
+			return ComputeShroudFrame(cell);
+
+		return ComputeFogFrame(cell);
 	}
 };
 
-DEFINE_FUNCTION_JUMP(LJMP, 0x6D8700, TacticalClassPerf::_GetOcclusion);
+// Keep the original entry point available for callers in other DLLs.
+DEFINE_FUNCTION_JUMP(LJMP, 0x6D8700, TacticalClassPerf::GetOcclusion);
+
+// The original shroud callers pass false.
+DEFINE_FUNCTION_JUMP(CALL, 0x480202, TacticalClassPerf::GetShroudFrame);
+DEFINE_FUNCTION_JUMP(CALL, 0x4A98FD, TacticalClassPerf::GetShroudFrame);
+DEFINE_FUNCTION_JUMP(CALL, 0x4A99F5, TacticalClassPerf::GetShroudFrame);
+DEFINE_FUNCTION_JUMP(CALL, 0x4A9A8B, TacticalClassPerf::GetShroudFrame);
+DEFINE_FUNCTION_JUMP(CALL, 0x4A9D09, TacticalClassPerf::GetShroudFrame);
+DEFINE_FUNCTION_JUMP(CALL, 0x4AA08E, TacticalClassPerf::GetShroudFrame);
+DEFINE_FUNCTION_JUMP(CALL, 0x4AA14A, TacticalClassPerf::GetShroudFrame);
+DEFINE_FUNCTION_JUMP(CALL, 0x4AA1E1, TacticalClassPerf::GetShroudFrame);
+DEFINE_FUNCTION_JUMP(CALL, 0x567F27, TacticalClassPerf::GetShroudFrame);
+DEFINE_FUNCTION_JUMP(CALL, 0x578232, TacticalClassPerf::GetShroudFrame);
+
+// The original fog callers pass true.
+DEFINE_FUNCTION_JUMP(CALL, 0x48023E, TacticalClassPerf::GetFogFrame);
+DEFINE_FUNCTION_JUMP(CALL, 0x4A9935, TacticalClassPerf::GetFogFrame);
+DEFINE_FUNCTION_JUMP(CALL, 0x4A9B32, TacticalClassPerf::GetFogFrame);
+DEFINE_FUNCTION_JUMP(CALL, 0x4A9BC8, TacticalClassPerf::GetFogFrame);
+DEFINE_FUNCTION_JUMP(CALL, 0x4A9D41, TacticalClassPerf::GetFogFrame);
+DEFINE_FUNCTION_JUMP(CALL, 0x4A9E16, TacticalClassPerf::GetFogFrame);
+DEFINE_FUNCTION_JUMP(CALL, 0x4A9EDA, TacticalClassPerf::GetFogFrame);
+DEFINE_FUNCTION_JUMP(CALL, 0x4A9F75, TacticalClassPerf::GetFogFrame);
+DEFINE_FUNCTION_JUMP(CALL, 0x4ACD0B, TacticalClassPerf::GetFogFrame);
