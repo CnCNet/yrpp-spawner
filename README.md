@@ -9,12 +9,14 @@ This particular spawner is written using a framework set up by [Ares](https://gi
 ## Building manually
 
 1. Install **Visual Studio** (2022 is required) with the dependencies listed in `.vsconfig` (it will prompt you to install missing dependencies when you open the project, or you can run VS installer and import the config). If you prefer to use **Visual Studio Code** you may install **VS Build Tools** with the dependencies from `.vsconfig` instead. Not using a code editor or IDE and building via **command line scripts** included with the project is also an option.
-2. Clone this repo either recursively, if you are a member of CnCNet org, or if you are not (you don't have access to private submodule) - clone non-recursively, then init-and-update the YRpp submodule only.
+2. Clone this repo either recursively, if you are a member of CnCNet org, or if you are not (you don't have access to private submodule) - clone non-recursively, then init-and-update the YRpp submodule only. If you already cloned without recursion, run `git submodule update --init --recursive`.
 3. To build the extension:
    - in Visual Studio: open the solution file in VS and build it (`Debug` build config is recommended);
    - in VSCode: open the project folder, hit `Run Build Task...` (`Ctrl + Shift + B`) and select the needed config;
    - barebones: run the corresponding `scripts/build_*.bat`.
 4. Upon build completion the resulting `CnCNet-Spawner.dll` and `CnCNet-Spawner.pdb` would be placed in the subfolder identical to the name of the build config executed.
+
+Note: Setting `git config --global submodule.recurse true` makes `pull` and `checkout` sync submodules automatically. It does not cover `clone`, so the first clone still needs recursion (see step 2 above).
 
 Please note that you can build the hardened version only if you have access to it's source code. It is though automatically built and made available to download on pull requests, releases and nightly builds via GitHub Actions.
 
