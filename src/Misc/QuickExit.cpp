@@ -127,7 +127,38 @@ DEFINE_HOOK(0x60810C, OwnerDraw_SkipCampaignScoreCloseAnimation, 0x6)
 	return 0;
 }
 
-// Finish the campaign session after the score dialog closes during QuickExit.
+// Leave the fullscreen playback loops through their normal cleanup paths.
+DEFINE_HOOK(0x432CB8, BinkMoviePlayer_Play_StopOnQuickExit, 0x6)
+{
+	enum { ContinuePlayback = 0x0, StopPlayback = 0x432E27 };
+
+	return ExitState == QuickExitState::ReadyToExit
+		? StopPlayback
+		: ContinuePlayback;
+}
+
+DEFINE_HOOK(0x759A7C, VQAClass_PlayVQA_StopOnQuickExit, 0x5)
+{
+	enum { ContinuePlayback = 0x0, StopPlayback = 0x759BA3 };
+
+	return ExitState == QuickExitState::ReadyToExit
+		? StopPlayback
+		: ContinuePlayback;
+}
+
+// Cancel scenario startup after the intro or briefing movie has cleaned up.
+DEFINE_HOOK_AGAIN(0x683DBB, StartScenario_CancelAfterMovieOnQuickExit, 0x5)
+DEFINE_HOOK(0x683CF7, StartScenario_CancelAfterMovieOnQuickExit, 0x6)
+{
+	enum { ContinueStartup = 0x0, CancelStartup = 0x683D2A };
+
+	return ExitState == QuickExitState::ReadyToExit
+		? CancelStartup
+		: ContinueStartup;
+}
+
+// Leave the campaign session after closing the score dialog or canceling scenario startup.
+DEFINE_HOOK_AGAIN(0x685C5D, DoWin_EndCampaignOnQuickExit, 0x5)
 DEFINE_HOOK(0x685965, DoWin_EndCampaignOnQuickExit, 0x6)
 {
 	enum { ContinueCampaign = 0x0, EndSession = 0x685B2D };
