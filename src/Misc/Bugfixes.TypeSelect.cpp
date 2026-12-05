@@ -71,7 +71,7 @@ DEFINE_HOOK(0x55D897, MainLoop_ClearStuckTypeSelect, 0x8)
 
 	const auto pKeyboard = WWKeyboardClass::Instance;
 	const bool inputQueued = pKeyboard->Head != pKeyboard->Tail;
-	const bool keyHeld = (GetAsyncKeyState(Key) & 0x8000) != 0;
+	const bool keyHeld = pKeyboard->Down(Key);
 
 	if (inputQueued || keyHeld)
 	{
