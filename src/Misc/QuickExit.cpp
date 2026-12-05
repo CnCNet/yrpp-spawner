@@ -35,6 +35,9 @@ namespace
 		ReturningThroughWinMain
 	};
 
+	constexpr int CampaignScoreDialog = 259;
+	constexpr int MultiplayerScoreDialog = 264;
+
 	QuickExitState ExitState = QuickExitState::None;
 
 	void MarkReadyToExit()
@@ -97,16 +100,41 @@ DEFINE_HOOK(0x60D417, ScoreDialog_CloseOnQuickExit, 0x6)
 	if (ExitState != QuickExitState::ReadyToExit)
 		return 0;
 
-	enum { MultiplayerScoreDialog = 264, ContinueResult = 1 };
 	GET(HWND, hDialog, ESI);
 	const auto pDialog = OwnerDraw::Dialogs.try_get(hDialog);
-	if (pDialog && pDialog->DialogID == MultiplayerScoreDialog)
+	if (pDialog && (pDialog->DialogID == CampaignScoreDialog || pDialog->DialogID == MultiplayerScoreDialog))
 	{
+		enum { ContinueResult = 1 };
 		REF_STACK(int, result, STACK_OFFSET(0x8, -0x4));
 		result = ContinueResult;
 	}
 
 	return 0;
+}
+
+// Skip the closing animation so End_Dialog can destroy the campaign score window immediately.
+DEFINE_HOOK(0x60810C, OwnerDraw_SkipCampaignScoreCloseAnimation, 0x6)
+{
+	if (ExitState != QuickExitState::ReadyToExit)
+		return 0;
+
+	enum { SkipAnimation = 0x6080CB };
+	GET(HWND, hDialog, EBP);
+	const auto pDialog = OwnerDraw::Dialogs.try_get(hDialog);
+	if (pDialog && pDialog->DialogID == CampaignScoreDialog)
+		return SkipAnimation;
+
+	return 0;
+}
+
+// Finish the campaign session after the score dialog closes during QuickExit.
+DEFINE_HOOK(0x685965, DoWin_EndCampaignOnQuickExit, 0x6)
+{
+	enum { ContinueCampaign = 0x0, EndSession = 0x685B2D };
+
+	return ExitState == QuickExitState::ReadyToExit
+		? EndSession
+		: ContinueCampaign;
 }
 
 DEFINE_HOOK(0x6BE091, WinMain_AfterGameLoop_HandleQuickExit, 0x6)
