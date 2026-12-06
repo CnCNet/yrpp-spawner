@@ -1,13 +1,18 @@
 #include <Spawner/Spawner.h>
 #include <Utilities/Macro.h>
 #include <Unsorted.h>
+#include <StringTable.h>
+#include <OwnerDraw.h>
 #include <windows.h>
 
 enum GameOptionsControlID
 {
-	SaveGameButton = 1311,
 	GameControlsButton = 1313,
-	AbortMissionButton = 1314
+	LoadGameButton = 1310,
+	SaveGameButton = 1311,
+	DeleteGameButton = 1312,
+	AbortMissionButton = 1314,
+	ResumeMissionButton = 1670
 };
 
 // Create the button before StandardWndProc registers and formats the controls.
@@ -98,6 +103,35 @@ DEFINE_HOOK(0x6050CD, MultiplayerGameOptionsDialog_SaveButtonDescription, 0x5)
 
 	if (dlgCtrlID == SaveGameButton)
 		return ReturnSinglePlayerSaveDescription;
+
+	return 0;
+}
+
+// Disable the save, load, and delete controls in the pause menu.
+DEFINE_HOOK(0x4F1834, GameOptionsDialog_DisableSaveLoadButtons, 0x7)
+{
+	if (!Spawner::IsDisableSaveLoadEnabled())
+		return 0;
+
+	GET(HWND, hDialog, EBP);
+
+	if (const auto hLoadButton = Imports::GetDlgItem(hDialog, LoadGameButton))
+	{
+		Imports::SendMessageA(hLoadButton, WW_SETTEXTW, 0, (LPARAM)StringTable::TryFetchString("GUI:CantLoad", L"Cannot Load"));
+		Imports::EnableWindow(hLoadButton, FALSE);
+	}
+
+	if (const auto hSaveButton = Imports::GetDlgItem(hDialog, SaveGameButton))
+	{
+		Imports::SendMessageA(hSaveButton, WW_SETTEXTW, 0, (LPARAM)StringTable::TryFetchString("GUI:CantSave", L"Cannot Save"));
+		Imports::EnableWindow(hSaveButton, FALSE);
+	}
+
+	if (const auto hDeleteButton = Imports::GetDlgItem(hDialog, DeleteGameButton))
+	{
+		Imports::SendMessageA(hDeleteButton, WW_SETTEXTW, 0, (LPARAM)StringTable::TryFetchString("GUI:CantDel", L"Cannot Delete"));
+		Imports::EnableWindow(hDeleteButton, FALSE);
+	}
 
 	return 0;
 }
