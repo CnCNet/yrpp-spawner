@@ -96,10 +96,7 @@ void MainConfig::ApplyStaticOptions()
 	}
 
 	if (this->SpeedControl)
-	{
-		auto& speedControl = *reinterpret_cast<bool*>(0xA8EDDCu);
-		speedControl = true;
-	}
+		Game::SpeedControl = true;
 
 	SessionClass::Instance.LANTaunts = this->AllowTaunts;
 

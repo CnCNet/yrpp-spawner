@@ -57,6 +57,8 @@
     <!-- Misc/Blowfish -->
     <ClCompile Include="$(ThisDir)\src\Misc\Blowfish\blowfish.cpp" />
     <ClCompile Include="$(ThisDir)\src\Misc\Blowfish\Hooks.Blowfish.cpp" />
+    <!-- Perf -->
+    <ClCompile Include="$(ThisDir)\src\Perf\Perf.CellShadow.cpp" />
     <!-- Spawner -->
     <ClCompile Include="$(ThisDir)\src\Spawner\CustomMixes.cpp" />
     <ClCompile Include="$(ThisDir)\src\Spawner\NetHack.cpp" />
@@ -68,8 +70,10 @@
     <ClCompile Include="$(ThisDir)\src\Spawner\Spawner.Config.cpp" />
     <ClCompile Include="$(ThisDir)\src\Spawner\Spawner.cpp" />
     <ClCompile Include="$(ThisDir)\src\Spawner\Spawner.Hook.cpp" />
+    <ClCompile Include="$(ThisDir)\src\Spawner\Spawner.Hook.StartingPositions.cpp" />
     <ClCompile Include="$(ThisDir)\src\Spawner\Statistics.cpp" />
     <!-- UI -->
+    <ClCompile Include="$(ThisDir)\src\UI\Hooks.Cooperative.cpp" />
     <ClCompile Include="$(ThisDir)\src\UI\Hooks.DialogsEscape.cpp" />
     <ClCompile Include="$(ThisDir)\src\UI\Hooks.SaveButton.cpp" />
     <!-- Utilities -->

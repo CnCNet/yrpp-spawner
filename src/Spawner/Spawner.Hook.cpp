@@ -17,16 +17,17 @@
 *  along with this program.If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include "Spawner.h"
 #include "NetHack.h"
-
-#include <HouseClass.h>
-#include <SessionClass.h>
-#include <BeaconManagerClass.h>
+#include "Spawner.h"
 #include <Utilities/Debug.h>
 #include <Utilities/Macro.h>
-#include <Unsorted.h>
+
+#include <BeaconManagerClass.h>
 #include <CCINIClass.h>
+#include <CoopCampaignClass.h>
+#include <HouseClass.h>
+#include <SessionClass.h>
+#include <Unsorted.h>
 
 DEFINE_HOOK(0x6BD7C5, WinMain_SpawnerInit, 0x6)
 {
@@ -43,7 +44,6 @@ DEFINE_HOOK(0x6BD7C5, WinMain_SpawnerInit, 0x6)
 
 			Patch::Apply_LJMP(0x5D74A0, 0x5D7570);   // MPGameModeClass_AllyTeams
 			Patch::Apply_LJMP(0x501721, 0x501736);   // HouseClass_ComputerParanoid
-			//Patch::Apply_LJMP(0x686A9E, 0x686AC6); // ReadScenario_InitSomeThings - Moved to a hook to allow conditional toggling of Special house's alliances.
 		}
 
 		{ // NetHack
@@ -60,8 +60,12 @@ DEFINE_HOOK(0x6BD7C5, WinMain_SpawnerInit, 0x6)
 		}
 
 		{ // Cooperative
-			Patch::Apply_LJMP(0x553321, 0x5533C5); // LoadProgressMgr_Draw_CooperativeDescription
-			Patch::Apply_LJMP(0x55D0DF, 0x55D0E8); // AuxLoop_Cooperative_EndgameCrashFix
+			// PrepareGameResult needs campaign progress in co-op and is a no-op in the other modes.
+			Patch::Apply_LJMP(0x55D0DF, 0x55D0E8); // AuxLoop
+
+			// Bypass IsCooperative so LAN or Internet co-op show the multiplayer score screen.
+			Patch::Apply_LJMP(0x685858, 0x68586C); // Do_Win
+			Patch::Apply_LJMP(0x685FA2, 0x685FB6); // Do_Lose
 		}
 
 		// Set ConnTimeout
@@ -81,6 +85,29 @@ DEFINE_HOOK(0x6BD7C5, WinMain_SpawnerInit, 0x6)
 	}
 
 	return 0;
+}
+
+// Fall back to the original map name when the co-op lookup cannot find spawnmap.ini.
+DEFINE_HOOK(0x55334C, LoadProgressMgr_Draw_FindCooperativeDescription, 0x7)
+{
+	enum { Continue = 0x0, SkipCooperativeDescription = 0x5533C5 };
+	LEA_STACK(CoopCampaignTypeClass**, ppCampaign, STACK_OFFSET(0x18, 0x0));
+
+	if (!Spawner::Enabled)
+		return Continue;
+
+	if (*ppCampaign)
+		return Continue;
+
+	const auto pConfig = Spawner::GetConfig();
+	char scenarioName[sizeof(pConfig->MapID)] = "";
+	if (!pConfig->GetMapNameFromMapID(scenarioName, sizeof(scenarioName)))
+		return SkipCooperativeDescription;
+
+	if (!CoopCampaignClass::Instance.FindScenarioExact(scenarioName, ppCampaign) || !*ppCampaign)
+		return SkipCooperativeDescription;
+
+	return Continue;
 }
 
 // Display UIGameMode if is set
@@ -287,7 +314,7 @@ DEFINE_HOOK(0x686D46, ReadScenarioINI_MissionININame, 0x5)
 
 	if (Spawner::GetConfig()->ReadMissionSection)
 	{
-		pFile->SetFileName("SPAWN.INI");
+		pFile->SetFileName(SpawnerConfig::FileName);
 		return 0x686D57;
 	}
 
@@ -303,7 +330,7 @@ DEFINE_HOOK(0x65F57F, BriefingDialog_MissionININame, 0x6)
 
 	if (Spawner::GetConfig()->ReadMissionSection)
 	{
-		pFile->SetFileName("SPAWN.INI");
+		pFile->SetFileName(SpawnerConfig::FileName);
 		return 0x65F58F;
 	}
 

@@ -146,12 +146,21 @@ DEFINE_HOOK(0x6C7989, SendStatisticsPacket_AddField_ALY, 0x6)
 	return 0;
 }
 
+// Measure the game's duration with the scenario's elapsed timer rather than GameTimer, which started
+// before the map loaded. Its time is TimeLeft (the running total) plus now - StartTime while running:
+// saving the game restarts it, so StartTime alone would only count from the last save.
 DEFINE_HOOK(0x6C882A, RegisterGameEndTime_CorrectDuration, 0x6)
 {
 	if (IsStatisticsEnabled())
 	{
-		const int startTime = ScenarioClass::Instance->ElapsedTimer.StartTime;
-		R->ECX(startTime);
+		GET(const int, now, EAX);
+		const auto& timer = ScenarioClass::Instance->ElapsedTimer;
+
+		int elapsed = timer.TimeLeft;
+		if (timer.StartTime != -1)
+			elapsed += now - timer.StartTime;
+
+		R->ECX(now - elapsed);
 		return 0x6C882A + 0x6;
 	}
 
@@ -165,6 +174,17 @@ DEFINE_HOOK(0x448524, BuildingClass_Captured_SendStatistics, 0x7)
 	return IsStatisticsEnabled() || (SessionClass::Instance.GameMode == GameMode::Internet)
 		? Send
 		: DontSend;
+}
+
+// CellClass::Goodie_Check, before the crate count is incremented. Like captured buildings above,
+// the game only counts crates in Internet games, and spawner games are LAN games.
+DEFINE_HOOK(0x481D6B, CellClass_GoodieCheck_CountCrate, 0x7)
+{
+	enum { Count = 0x481D74, DontCount = 0x481D86 };
+
+	return IsStatisticsEnabled() || (SessionClass::Instance.GameMode == GameMode::Internet)
+		? Count
+		: DontCount;
 }
 
 DEFINE_HOOK(0x55D0FB, AuxLoop_SendStatistics_1, 0x5)

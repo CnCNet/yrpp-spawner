@@ -23,6 +23,8 @@
 #include <CCINIClass.h>
 #include <Ext/INIClass/Body.h>
 
+#include <string_view>
+
 void SpawnerConfig::LoadFromINIFile(CCINIClass* pINI)
 {
 	const char* pSettingsSection = "Settings";
@@ -72,6 +74,7 @@ void SpawnerConfig::LoadFromINIFile(CCINIClass* pINI)
 		Tournament         = pINI->ReadInteger(pSettingsSection, "Tournament", Tournament);
 		WOLGameID          = pINI->ReadInteger(pSettingsSection, "GameID", WOLGameID);
 		/* ScenarioName   */ pINI->ReadString(pSettingsSection, "Scenario", ScenarioName, ScenarioName, sizeof(ScenarioName));
+		/* MapID          */ pINI->ReadString(pSettingsSection, "MapID", "", MapID, sizeof(MapID));
 		/* MapHash        */ pINI->ReadString(pSettingsSection, "MapHash", MapHash, MapHash, sizeof(MapHash));
 		ReadMissionSection = pINI->ReadBool(pSettingsSection, "ReadMissionSection", ReadMissionSection);
 
@@ -217,4 +220,26 @@ void SpawnerConfig::HouseConfig::LoadFromINIFile(CCINIClass* pINI, int index)
 		for (int i = 0; i < 8; i++)
 			this->Alliances[i] = pINI->ReadInteger(pAlliancesSection, AlliancesTagArray[i], this->Alliances[i]);
 	}
+}
+
+bool SpawnerConfig::GetMapNameFromMapID(char* pBuffer, std::size_t bufferSize) const
+{
+	if (!pBuffer || bufferSize == 0)
+		return false;
+
+	std::string_view mapID { this->MapID };
+	const auto separator = mapID.find_last_of("/\\");
+	if (separator != std::string_view::npos)
+		mapID.remove_prefix(separator + 1);
+
+	const auto mapName = mapID.substr(0, mapID.find_last_of('.'));
+	if (mapName.empty() || mapName.size() >= bufferSize)
+	{
+		pBuffer[0] = '\0';
+		return false;
+	}
+
+	mapName.copy(pBuffer, mapName.size());
+	pBuffer[mapName.size()] = '\0';
+	return true;
 }
