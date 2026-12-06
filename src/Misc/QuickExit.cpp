@@ -175,6 +175,7 @@ DEFINE_HOOK(0x6BE091, WinMain_AfterGameLoop_HandleQuickExit, 0x6)
 	if (!Main::GetConfig()->QuickExit)
 		return ContinueShutdown;
 
+	// Normal completion may arrive with ExitState == None.
 	ExitState = QuickExitState::ReturningThroughWinMain;
 
 	// Return through the game entry point so shutdown hooks can archive the debug log.
