@@ -39,8 +39,8 @@ DEFINE_HOOK(0x686089, DoLose_DisableSaveLoadRetryDialog, 0x7)
 
 	const auto result = WWMessageBox::Instance.Process(
 		StringTable::LoadString(GameStrings::TXT_TO_REPLAY),
-		StringTable::LoadString("GUI:Restart"),
-		StringTable::LoadString("GUI:Leave")
+		StringTable::LoadString(GameStrings::GUI_RESTART),
+		StringTable::LoadString(GameStrings::GUI_LEAVE)
 	);
 
 	return result == WWMessageBox::Result::OK
