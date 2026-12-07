@@ -74,10 +74,13 @@ DEFINE_HOOK(0x6D0E20, TabClass_Draw_HardcoreModeText, 0x6)
 // Show the mission score even if the map skips it; session ending is handled in Do_Win.
 DEFINE_HOOK(0x68A1BD, ScenarioClass_ReadMapINI_HardcoreModeScore, 0x6)
 {
-	if (!Spawner::IsHardcoreModeEnabled())
+	GET(ScenarioClass*, pScenario, ESI);
+
+	if (Spawner::GetConfig()->CustomMissionID != 0)
+		pScenario->EndOfGame = true;
+	else if (!Spawner::IsHardcoreModeEnabled())
 		return 0;
 
-	GET(ScenarioClass*, pScenario, ESI);
 	pScenario->SkipScore = false;
 
 	return 0x68A1DB;
@@ -86,7 +89,7 @@ DEFINE_HOOK(0x68A1BD, ScenarioClass_ReadMapINI_HardcoreModeScore, 0x6)
 // The mode ends the session after this mission, so label Continue as Exit Game.
 DEFINE_HOOK(0x6C9357, MissionEndDialog_SetExitGameText, 0x5)
 {
-	if (!Spawner::IsHardcoreModeEnabled())
+	if (!Spawner::IsHardcoreModeEnabled() && !ScenarioClass::Instance->EndOfGame && Spawner::GetConfig()->CustomMissionID != 0)
 		return 0;
 
 	GET(HWND, hDialog, EBX);
@@ -101,7 +104,7 @@ DEFINE_HOOK(0x605346, MissionEndDialog_SetExitGameTooltip, 0x5)
 {
 	enum { Continue = 0x0, ReturnExitGameTooltip = 0x604191 };
 
-	return Spawner::IsDisableSaveLoadEnabled()
+	return Spawner::IsDisableSaveLoadEnabled() || ScenarioClass::Instance->EndOfGame || Spawner::GetConfig()->CustomMissionID != 0
 		? ReturnExitGameTooltip
 		: Continue;
 }
