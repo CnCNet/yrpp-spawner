@@ -434,14 +434,11 @@ DEFINE_HOOK(0x64B79E, Add_Compressed_Events_CompareMegaMissionFollow, 0x5)
 {
 	enum { NewRun = 0x64B856 };
 
-	// ESI points at the current event's Destination (0x64B781); the previous event is a full
-	// copy on the stack.
-	GET(const char*, pDestination, ESI);
-	LEA_STACK(const EventClass*, pPrevious, 0x34);
+	// The loop saves the previous event on the stack before advancing OutList.
+	REF_STACK(const EventClass, previousEvent, 0x34);
 
-	const auto& current = reinterpret_cast<const EventClass*>(
-		pDestination - offsetof(EventClass, MegaMission.Destination))->MegaMission;
-	const auto& previous = pPrevious->MegaMission;
+	const auto& current = EventClass::OutList.First().MegaMission;
+	const auto& previous = previousEvent.MegaMission;
 
 	if (memcmp(&current.Follow, &previous.Follow, sizeof(TargetClass)) != 0
 		|| current.PlanningState != previous.PlanningState)
