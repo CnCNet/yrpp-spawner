@@ -20,6 +20,10 @@ Note: Setting `git config --global submodule.recurse true` makes `pull` and `che
 
 Please note that you can build the hardened version only if you have access to it's source code. It is though automatically built and made available to download on pull requests, releases and nightly builds via GitHub Actions.
 
+## Translations
+
+The text string table for translations, `stringtable01.csf.ini`, is provided as an artifact by the **Extract CSF Strings** GitHub Actions workflow.
+
 ## Credits
 
 - **[Belonit](https://github.com/Belonit)**

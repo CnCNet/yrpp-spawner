@@ -1,0 +1,36 @@
+name: "Extract CSF Strings"
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    # Ubuntu 24.04 only has gettext 0.21; wide string extraction needs 0.22+.
+    runs-on: ubuntu-26.04
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install extraction tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends gettext python3
+
+      - name: Extract strings
+        run: python3 scripts/extract_csf_strings.py
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: stringtable01
+          path: stringtable01.csf.ini
+          if-no-files-found: error
