@@ -53,7 +53,13 @@ public:
 	static bool IsDisableSaveLoadEnabled()
 	{
 		const auto pConfig = GetConfig();
-		return Enabled && !pConfig->LoadSaveGame && (pConfig->DisableSaveLoad);
+		return Enabled && !pConfig->LoadSaveGame && (pConfig->DisableSaveLoad || IsHardcoreModeEnabled());
+	}
+
+	static bool IsHardcoreModeEnabled()
+	{
+		const auto pConfig = GetConfig();
+		return Enabled && !pConfig->LoadSaveGame && pConfig->IsCampaign && pConfig->HardcoreMode;
 	}
 
 private:

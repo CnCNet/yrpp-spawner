@@ -153,6 +153,7 @@ public:
 	bool DefeatedBecomesObserver;
 	bool Observer_ShowAIOnSidebar;
 	bool DisableChat;
+	bool HardcoreMode;
 
 	SpawnerConfig() // default values
 		// Game Mode Options
@@ -252,6 +253,7 @@ public:
 		, DefeatedBecomesObserver { false }
 		, Observer_ShowAIOnSidebar { false }
 		, DisableChat { false }
+		, HardcoreMode { false }
 	{ }
 
 	void LoadFromINIFile(CCINIClass* pINI);

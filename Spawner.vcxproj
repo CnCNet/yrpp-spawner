@@ -42,6 +42,7 @@
     <ClCompile Include="$(ThisDir)\src\Misc\DisableEdgeScrolling.cpp" />
     <ClCompile Include="$(ThisDir)\src\Misc\DisableSaveLoad.cpp" />
     <ClCompile Include="$(ThisDir)\src\Misc\GameSpeed.cpp" />
+    <ClCompile Include="$(ThisDir)\src\Misc\HardcoreMode.cpp" />
     <ClCompile Include="$(ThisDir)\src\Misc\InGameChat.cpp" />
     <ClCompile Include="$(ThisDir)\src\Misc\MPDebug.cpp" />
     <ClCompile Include="$(ThisDir)\src\Misc\NoCD.cpp" />

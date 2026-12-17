@@ -38,7 +38,7 @@ DEFINE_HOOK(0x686089, DoLose_DisableSaveLoadRetryDialog, 0x7)
 	enum { Restart = 0x6860F6, Leave = 0x6860EE };
 
 	const auto result = WWMessageBox::Instance.Process(
-		StringTable::LoadString(GameStrings::TXT_TO_REPLAY),
+		StringTable::TryFetchString("TXT_HARDCORE_FAILURE", StringTable::LoadString(GameStrings::TXT_TO_REPLAY)),
 		StringTable::LoadString(GameStrings::GUI_RESTART),
 		StringTable::LoadString(GameStrings::GUI_LEAVE)
 	);
