@@ -89,7 +89,7 @@ DEFINE_HOOK(0x68A1BD, ScenarioClass_ReadMapINI_HardcoreModeScore, 0x6)
 // The mode ends the session after this mission, so label Continue as Exit Game.
 DEFINE_HOOK(0x6C9357, MissionEndDialog_SetExitGameText, 0x5)
 {
-	if (!Spawner::IsHardcoreModeEnabled() && !ScenarioClass::Instance->EndOfGame && Spawner::GetConfig()->CustomMissionID != 0)
+	if (!Spawner::IsHardcoreModeEnabled() && !ScenarioClass::Instance->EndOfGame && Spawner::GetConfig()->CustomMissionID == 0)
 		return 0;
 
 	GET(HWND, hDialog, EBX);
