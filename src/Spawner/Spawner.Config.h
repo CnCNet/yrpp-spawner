@@ -154,6 +154,7 @@ public:
 	bool Observer_ShowAIOnSidebar;
 	bool DisableChat;
 	bool HardcoreMode;
+	bool DisableLoadScreenMapPreview;
 
 	SpawnerConfig() // default values
 		// Game Mode Options
@@ -254,6 +255,7 @@ public:
 		, Observer_ShowAIOnSidebar { false }
 		, DisableChat { false }
 		, HardcoreMode { false }
+		, DisableLoadScreenMapPreview { false }
 	{ }
 
 	void LoadFromINIFile(CCINIClass* pINI);

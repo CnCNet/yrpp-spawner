@@ -114,17 +114,18 @@ void SpawnerConfig::LoadFromINIFile(CCINIClass* pINI)
 
 	// Extended Options
 	{
-		Ra2Mode                  = pINI->ReadBool(pSettingsSection, "Ra2Mode", Ra2Mode);
-		DisableGameSpeed         = pINI->ReadBool(pSettingsSection, "DisableGameSpeed", DisableGameSpeed);
-		QuickMatch               = pINI->ReadBool(pSettingsSection, "QuickMatch", QuickMatch);
-		SkipScoreScreen          = pINI->ReadBool(pSettingsSection, "SkipScoreScreen", SkipScoreScreen);
-		WriteStatistics          = pINI->ReadBool(pSettingsSection, "WriteStatistics", WriteStatistics);
-		AINamesByDifficulty      = pINI->ReadBool(pSettingsSection, "AINamesByDifficulty", AINamesByDifficulty);
-		ContinueWithoutHumans    = pINI->ReadBool(pSettingsSection, "ContinueWithoutHumans", ContinueWithoutHumans);
-		DefeatedBecomesObserver  = pINI->ReadBool(pSettingsSection, "DefeatedBecomesObserver", DefeatedBecomesObserver);
-		Observer_ShowAIOnSidebar = pINI->ReadBool(pSettingsSection, "Observer.ShowAIOnSidebar", Observer_ShowAIOnSidebar);
-		DisableChat              = pINI->ReadBool(pSettingsSection, "DisableChat", DisableChat);
-		HardcoreMode             = pINI->ReadBool(pSettingsSection, "HardcoreMode", HardcoreMode);
+		Ra2Mode                     = pINI->ReadBool(pSettingsSection, "Ra2Mode", Ra2Mode);
+		DisableGameSpeed            = pINI->ReadBool(pSettingsSection, "DisableGameSpeed", DisableGameSpeed);
+		QuickMatch                  = pINI->ReadBool(pSettingsSection, "QuickMatch", QuickMatch);
+		SkipScoreScreen             = pINI->ReadBool(pSettingsSection, "SkipScoreScreen", SkipScoreScreen);
+		WriteStatistics             = pINI->ReadBool(pSettingsSection, "WriteStatistics", WriteStatistics);
+		AINamesByDifficulty         = pINI->ReadBool(pSettingsSection, "AINamesByDifficulty", AINamesByDifficulty);
+		ContinueWithoutHumans       = pINI->ReadBool(pSettingsSection, "ContinueWithoutHumans", ContinueWithoutHumans);
+		DefeatedBecomesObserver     = pINI->ReadBool(pSettingsSection, "DefeatedBecomesObserver", DefeatedBecomesObserver);
+		Observer_ShowAIOnSidebar    = pINI->ReadBool(pSettingsSection, "Observer.ShowAIOnSidebar", Observer_ShowAIOnSidebar);
+		DisableChat                 = pINI->ReadBool(pSettingsSection, "DisableChat", DisableChat);
+		HardcoreMode                = pINI->ReadBool(pSettingsSection, "HardcoreMode", HardcoreMode);
+		DisableLoadScreenMapPreview = pINI->ReadBool(pSettingsSection, "DisableLoadScreenMapPreview", DisableLoadScreenMapPreview);
 	}
 }
 

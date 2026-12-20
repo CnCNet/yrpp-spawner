@@ -110,6 +110,16 @@ DEFINE_HOOK(0x55334C, LoadProgressMgr_Draw_FindCooperativeDescription, 0x7)
 	return Continue;
 }
 
+DEFINE_HOOK(0x553583, LoadProgressMgr_Draw_DisableLoadScreenMapPreview, 0x5)
+{
+	enum { SkipPreview = 0x5535AC };
+
+	if (Spawner::GetConfig()->DisableLoadScreenMapPreview)
+		return SkipPreview;
+
+	return 0;
+}
+
 // Display UIGameMode if is set
 // Otherwise use mode name from MPModesMD.ini
 DEFINE_HOOK(0x65812E, RadarClass__DiplomacyDialog_UIGameMode, 0x6)
