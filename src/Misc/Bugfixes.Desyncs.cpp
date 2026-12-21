@@ -448,3 +448,47 @@ DEFINE_HOOK(0x64B79E, Add_Compressed_Events_CompareMegaMissionFollow, 0x5)
 
 	return 0;
 }
+
+// ============================================================
+// A player's command count stops working after 65535 commands
+// ============================================================
+// Each packet says how many orders its sender has sent so far. The game remembers the highest of
+// these numbers and won't run a frame until it has received that many orders from the player.
+// The number is only 16 bits, so after 65535 it starts again from 0. Every number after that is
+// lower than the remembered 65535, so the remembered number stops going up, while the count of
+// orders received keeps going up. The game then always thinks it has everything and stops waiting
+// for that player. Each machine runs the frame with whatever orders it has by then: where a packet
+// of a big order was lost and resent, the frame runs without it and the late orders are thrown
+// away, while machines that got it in time run them, so the games no longer match. The number is
+// turned back into the full count here, so a machine missing a packet waits for it again.
+// Only the receiver changes, so it also works with players on older builds.
+DEFINE_HOOK(0x64A3F9, ProcessReceivePacket_UnwrapCommandCount, 0x9)
+{
+	enum { CountKept = 0x64A409 };
+
+	// Queue_AI_Multiplayer's record of the sending player (their[], 0xAFA358).
+	struct TheirSync
+	{
+		int Frame;
+		int CommandsSent;
+		int CommandsReceived;
+	};
+
+	GET(TheirSync*, pTheir, EBP);
+	GET(const EventClass*, pEvent, EDI);
+
+	const int held = pTheir->CommandsSent;
+	const unsigned short count = pEvent->FrameInfo.CommandCount;
+
+	// The count only goes up, and by far less than 32768 between packets: a small step forward from
+	// the held count is new, anything else is an older packet arriving late.
+	const unsigned short ahead = static_cast<unsigned short>(count - static_cast<unsigned short>(held));
+	const int sent = ahead < 0x8000
+		? held + ahead
+		: held - static_cast<unsigned short>(static_cast<unsigned short>(held) - count);
+
+	if (sent > held)
+		pTheir->CommandsSent = sent;
+
+	return CountKept;
+}
