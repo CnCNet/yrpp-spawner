@@ -47,6 +47,8 @@ bool Spawner::Enabled = false;
 bool Spawner::Started = false;
 std::unique_ptr<SpawnerConfig> Spawner::Config = nullptr;
 bool Spawner::DoSave = false;
+bool Spawner::LoadingSavedGame = false;
+bool Spawner::ResetCampaignGameSpeedOnResume = false;
 int Spawner::NextAutoSaveFrame = -1;
 int Spawner::NextAutoSaveNumber = 0;
 
@@ -310,6 +312,8 @@ bool Spawner::StartScenario(const char* pScenarioName)
 
 	Game::InitRandom();
 
+	Spawner::ResetCampaignGameSpeedOnResume = false;
+
 	// StartScenario
 	if (SessionClass::IsCampaign())
 	{
@@ -318,6 +322,7 @@ bool Spawner::StartScenario(const char* pScenarioName)
 		if (Config->LoadSaveGame)
 			return Spawner::LoadSavedGame(Config->SaveGameName);
 
+		Spawner::ResetCampaignGameSpeedOnResume = !Config->HasGameSpeed;
 		return ScenarioClass::StartScenario(pScenarioName, 1, 0);
 	}
 	else if (SessionClass::IsSkirmish() && !deferForceMultiplayer)
@@ -389,7 +394,15 @@ bool Spawner::StartScenario(const char* pScenarioName)
 
 bool Spawner::LoadSavedGame(const char* saveGameName)
 {
-	if (!saveGameName[0] || !LoadOptionsClass::LoadMission(saveGameName))
+	bool loaded = false;
+	if (saveGameName[0])
+	{
+		Spawner::LoadingSavedGame = true;
+		loaded = LoadOptionsClass::LoadMission(saveGameName);
+		Spawner::LoadingSavedGame = false;
+	}
+
+	if (!loaded)
 	{
 		Debug::Log("Failed Load Game [%s]\n", saveGameName);
 

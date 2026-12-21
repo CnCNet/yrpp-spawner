@@ -23,6 +23,7 @@
 #include <CCINIClass.h>
 #include <Ext/INIClass/Body.h>
 
+#include <charconv>
 #include <string_view>
 
 void SpawnerConfig::LoadFromINIFile(CCINIClass* pINI)
@@ -40,7 +41,17 @@ void SpawnerConfig::LoadFromINIFile(CCINIClass* pINI)
 		ShortGame          = pINI->ReadBool(pSettingsSection, "ShortGame", ShortGame);
 		SuperWeapons       = pINI->ReadBool(pSettingsSection, "Superweapons", SuperWeapons);
 		BuildOffAlly       = pINI->ReadBool(pSettingsSection, "BuildOffAlly", BuildOffAlly);
-		GameSpeed          = pINI->ReadInteger(pSettingsSection, "GameSpeed", GameSpeed);
+		const int gameSpeedLen = pINI->ReadString(pSettingsSection, "GameSpeed", "", Main::readBuffer, sizeof(Main::readBuffer));
+		if (gameSpeedLen > 0)
+		{
+			int gameSpeed = -1;
+			const auto [ptr, ec] = std::from_chars(Main::readBuffer, Main::readBuffer + gameSpeedLen, gameSpeed);
+			if (ec == std::errc {} && ptr == Main::readBuffer + gameSpeedLen && gameSpeed >= 0 && gameSpeed <= 6)
+			{
+				GameSpeed    = gameSpeed;
+				HasGameSpeed = true;
+			}
+		}
 		MultiEngineer      = pINI->ReadBool(pSettingsSection, "MultiEngineer", MultiEngineer);
 		UnitCount          = pINI->ReadInteger(pSettingsSection, "UnitCount", UnitCount);
 		AIPlayers          = pINI->ReadInteger(pSettingsSection, "AIPlayers", AIPlayers);
@@ -71,6 +82,8 @@ void SpawnerConfig::LoadFromINIFile(CCINIClass* pINI)
 		Seed               = pINI->ReadInteger(pSettingsSection, "Seed", Seed);
 		TechLevel          = pINI->ReadInteger(pSettingsSection, "TechLevel", TechLevel);
 		IsCampaign         = pINI->ReadBool(pSettingsSection, "IsSinglePlayer", IsCampaign);
+		if (IsCampaign && !HasGameSpeed)
+			GameSpeed = 2;
 		Tournament         = pINI->ReadInteger(pSettingsSection, "Tournament", Tournament);
 		WOLGameID          = pINI->ReadInteger(pSettingsSection, "GameID", WOLGameID);
 		/* ScenarioName   */ pINI->ReadString(pSettingsSection, "Scenario", ScenarioName, ScenarioName, sizeof(ScenarioName));
