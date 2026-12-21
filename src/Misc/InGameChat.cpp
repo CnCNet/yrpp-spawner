@@ -87,15 +87,17 @@ DEFINE_HOOK(0x48D97E, NetworkCallBack_NetMessage_Sound, 0x5)
 	return 0; // execute original: mov eax, [0x8871E0]
 }
 
-// In diplomacy dialog, make chat checkbox non-interactive for each player,
-// matching the existing Player_MuteSWLaunches disabled-checkbox behavior.
-// Replaces `mov eax, Player_MuteSWLaunches` (5 bytes at 0x657F8E).
-// The subsequent `push 0; test eax, eax; jnz 0x657FC0` remains intact and
-// branches to the disabled-checkbox path when EAX is non-zero.
+// Reuse the diplomacy dialog's disabled-checkbox path when chat is disabled.
 DEFINE_HOOK(0x657F8E, RadarClass_Diplomacy_DisableChatToggleUI, 0x5)
 {
-	R->EAX(IsDisableChatEnabled() ? 1 : Unsorted::MuteSWLaunches);
-	return 0;
+	enum { Continue = 0x0, ContinueAfterFlagLoad = 0x657F93 };
+
+	if (!IsDisableChatEnabled())
+		return Continue;
+
+	// Skip the original load so it cannot overwrite EAX before the test.
+	R->EAX(1);
+	return ContinueAfterFlagLoad;
 }
 
 // The non-interactive branch (loc_657FC0) sets BM_SETCHECK(1) before disabling.

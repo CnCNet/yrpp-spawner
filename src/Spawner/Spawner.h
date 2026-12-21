@@ -57,6 +57,18 @@ public:
 		return *reinterpret_cast<const bool*>(0xA8EDDCu);
 	}
 
+	static bool IsDisableSaveLoadEnabled()
+	{
+		const auto pConfig = GetConfig();
+		return Enabled && !pConfig->LoadSaveGame && (pConfig->DisableSaveLoad || IsHardcoreModeEnabled());
+	}
+
+	static bool IsHardcoreModeEnabled()
+	{
+		const auto pConfig = GetConfig();
+		return Enabled && !pConfig->LoadSaveGame && pConfig->IsCampaign && pConfig->HardcoreMode;
+	}
+
 private:
 	static bool StartScenario(const char* scenarioName);
 	static bool LoadSavedGame(const char* scenarioName);

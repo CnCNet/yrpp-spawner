@@ -28,6 +28,7 @@
 #include <Utilities/Macro.h>
 #include <Utilities/Debug.h>
 #include <CellClass.h>
+#include <EventClass.h>
 #include <FootClass.h>
 #include <MapClass.h>
 #include <TechnoClass.h>
@@ -408,5 +409,42 @@ DEFINE_HOOK(0x4A4420, SetVideoMode_RepairFPState, 0x9)
 DEFINE_HOOK(0x55B4E1, LogicClass_Update_RepairFPState, 0x5)
 {
 	FPStateGuard::Repair("LogicFrameBegin");
+	return 0;
+}
+
+// The sync check is skipped for the first 256 frames of a game, but the game sets that to the current
+// frame + 256. After loading a save from frame F, no desync is detected until frame 2F + 256.
+// Make it 256 frames from the load.
+DEFINE_PATCH(0x647849,
+	0xB8, 0x00, 0x01, 0x00, 0x00, // mov  eax, 100h
+	0x90                          // nop
+);
+
+// ============================================================
+// MegaMission compression drops Follow and PlanningState
+// ============================================================
+// Add_Compressed_Events (0x64B660) sends a MegaMission that matches the previous one as just its
+// Whom, and receivers copy the rest from the previous event. The match only checks Mission, Target
+// and Destination, so Follow and PlanningState are copied too, while the sender executes its own
+// full event. A planned order sent right after an ordinary one to the same cell then reaches the
+// other players as an ordinary order, and they desync when the unit follows its route.
+// Start a new run when Follow or PlanningState differ too. Only the sender changes, so older
+// builds still read it.
+DEFINE_HOOK(0x64B79E, Add_Compressed_Events_CompareMegaMissionFollow, 0x5)
+{
+	enum { NewRun = 0x64B856 };
+
+	// The loop saves the previous event on the stack before advancing OutList.
+	REF_STACK(const EventClass, previousEvent, 0x34);
+
+	const auto& current = EventClass::OutList.First().MegaMission;
+	const auto& previous = previousEvent.MegaMission;
+
+	if (memcmp(&current.Follow, &previous.Follow, sizeof(TargetClass)) != 0
+		|| current.PlanningState != previous.PlanningState)
+	{
+		return NewRun;
+	}
+
 	return 0;
 }
