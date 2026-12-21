@@ -32,6 +32,8 @@ public:
 #endif
 	static bool Started;
 	static bool DoSave;
+	static bool LoadingSavedGame;
+	static bool ResetCampaignGameSpeedOnResume;
 	static int NextAutoSaveFrame;
 	static int NextAutoSaveNumber;
 
@@ -49,6 +51,11 @@ public:
 	static void AssignHouses();
 	static void After_Main_Loop();
 	static void RespondToSaveGame();
+
+	static bool IsSpeedControlEnabled()
+	{
+		return *reinterpret_cast<const bool*>(0xA8EDDCu);
+	}
 
 private:
 	static bool StartScenario(const char* scenarioName);

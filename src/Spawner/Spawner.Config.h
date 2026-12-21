@@ -84,6 +84,7 @@ public:
 	bool SuperWeapons;
 	bool BuildOffAlly;
 	int  GameSpeed;
+	bool HasGameSpeed;
 	bool MultiEngineer;
 	int  UnitCount;
 	int  AIPlayers;
@@ -161,6 +162,7 @@ public:
 		, SuperWeapons { true }
 		, BuildOffAlly { false }
 		, GameSpeed { 0 }
+		, HasGameSpeed { false }
 		, MultiEngineer { false }
 		, UnitCount { 0 }
 		, AIPlayers { 0 }

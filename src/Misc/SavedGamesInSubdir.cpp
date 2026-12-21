@@ -200,6 +200,7 @@ namespace SavedGames
 	};
 
 	inline std::optional<int> LoadedGameSpeed = std::nullopt;
+	inline bool WasCampaignBeforeLoad = false;
 
 
 	template<typename T> requires std::is_trivially_copyable_v<T>
@@ -326,6 +327,7 @@ DEFINE_HOOK(0x67E4DC, LoadGame_AdditionalInfoForClient, 0x7)
 	using namespace SavedGames;
 
 	LoadedGameSpeed.reset();
+	WasCampaignBeforeLoad = SessionClass::IsCampaign();
 
 	if (SUCCEEDED(StgOpenStorage(filename, NULL,
 		STGM_READWRITE | STGM_SHARE_EXCLUSIVE,
@@ -363,12 +365,14 @@ DEFINE_HOOK(0x67E6DA, LoadGame_AfterInit_RestoreGameSpeed, 0x6)
 	if (!Spawner::Enabled)
 		return 0;
 
+	Spawner::ResetCampaignGameSpeedOnResume = false;
+
 	if (SavedGames::LoadedGameSpeed.has_value())
 	{
 		const int speed = *SavedGames::LoadedGameSpeed;
 		SavedGames::LoadedGameSpeed.reset();
 
-		if (SessionClass::IsSkirmish() || (SessionClass::IsCampaign() && Main::GetConfig()->SpeedControl))
+		if (SessionClass::IsSkirmish() || (SessionClass::IsCampaign() && Spawner::IsSpeedControlEnabled()))
 		{
 			GameOptionsClass::Instance.GameSpeed = speed;
 			GameModeOptionsClass::Instance.GameSpeed = speed;
@@ -381,6 +385,14 @@ DEFINE_HOOK(0x67E6DA, LoadGame_AfterInit_RestoreGameSpeed, 0x6)
 		const int speed = GameModeOptionsClass::Instance.GameSpeed;
 		if (speed >= 0 && speed <= 6)
 			GameOptionsClass::Instance.GameSpeed = speed;
+	}
+	else if (SessionClass::IsCampaign() && (Spawner::LoadingSavedGame || !SavedGames::WasCampaignBeforeLoad))
+	{
+		// Legacy Campaign saves loaded via SPAWN.INI or from another game mode do not
+		// carry a saved speed; fall back to the default campaign speed.
+		GameOptionsClass::Instance.GameSpeed = 2;
+		GameModeOptionsClass::Instance.GameSpeed = 2;
+		Spawner::ResetCampaignGameSpeedOnResume = true;
 	}
 
 	return 0;

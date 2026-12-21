@@ -17,10 +17,10 @@
 *  along with this program.If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <Main.h>
 #include <Spawner/Spawner.h>
 #include <Utilities/Macro.h>
 #include <HouseClass.h>
+#include <SessionClass.h>
 #include <Unsorted.h>
 
 DEFINE_HOOK(0x4E20BA, GameControlsDialog__Init_SetGameSpeedAvailability, 0x5)
@@ -61,13 +61,28 @@ DEFINE_HOOK(0x4E20BA, GameControlsDialog__Init_SetGameSpeedAvailability, 0x5)
 	return 0;
 }
 
-// Preserve user-selected Campaign game speed when resuming/loading if SpeedControl is enabled.
-DEFINE_HOOK(0x69BAE2, SessionClass_Resume_PreserveCampaignGameSpeed, 0x5)
+// SessionClass::Resume (0x69BAB0) normally stashes GameSpeed into a static
+// backup (0x83ED20) restored by SessionClass::Pause (0x69BB40), and resets
+// GameSpeed to 2 (30 FPS) for Campaign (Phobos replaces 2 at 0x69BAE7).
+// When launched via the spawner, skip the Pause backup so in-game speed
+// adjustments and Phobos defaults survive mission transitions/restarts, and
+// skip the Campaign reset when SpeedControl is enabled unless a default
+// campaign speed reset is pending.
+DEFINE_HOOK(0x69BACE, SessionClass_Resume_PreserveCampaignGameSpeed, 0x5)
 {
-	enum { SkipDefaultSpeedReset = 0x69BAF1 };
+	enum { ResetSpeed = 0x69BAE7, SkipSpeedReset = 0x69BAF1 };
 
-	if (Spawner::Enabled && SessionClass::IsCampaign() && Main::GetConfig()->SpeedControl)
-		return SkipDefaultSpeedReset;
+	if (!Spawner::Enabled)
+		return 0;
 
-	return 0;
+	if (!SessionClass::IsCampaign())
+		return SkipSpeedReset;
+
+	const bool resetPending = Spawner::ResetCampaignGameSpeedOnResume;
+	Spawner::ResetCampaignGameSpeedOnResume = false;
+
+	if (Spawner::IsSpeedControlEnabled() && !resetPending)
+		return SkipSpeedReset;
+
+	return ResetSpeed;
 }
