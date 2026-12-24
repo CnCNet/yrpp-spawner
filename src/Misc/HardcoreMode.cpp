@@ -2,6 +2,7 @@
 #include <Spawner/Spawner.h>
 #include <StringTable.h>
 #include <LoadProgressManager.h>
+#include <OwnerDraw.h>
 #include <PCX.h>
 
 // Finish a Hardcore session after one mission without campaign progression or credits.
@@ -86,25 +87,142 @@ DEFINE_HOOK(0x68A1BD, ScenarioClass_ReadMapINI_HardcoreModeScore, 0x6)
 	return 0x68A1DB;
 }
 
+namespace
+{
+	constexpr int CampaignScoreDialog = 259;
+	constexpr int ContinueButton = 1059;
+	constexpr int ExitGameButton = 1006;
+
+	bool ScoreScreenExitRequested = false;
+
+	bool ShouldReplaceContinueWithExit()
+	{
+		return ScenarioClass::Instance->EndOfGame || Spawner::IsHardcoreModeEnabled();
+	}
+}
+
+// Create the extra Exit Game button before UI::StandardWndProc registers and positions it.
+DEFINE_HOOK(0x6C9006, StandaloneScoreDialog_AddExitButton, 0x6)
+{
+	GET(UINT, message, ESI);
+	GET(HWND, hDialog, EBX);
+	GET(const WORD*, initData, EAX);
+
+	if (message != WM_INITDIALOG || !initData || *initData != CampaignScoreDialog)
+		return 0;
+
+	ScoreScreenExitRequested = false;
+
+	if (ShouldReplaceContinueWithExit() || GetDlgItem(hDialog, ExitGameButton))
+		return 0;
+
+	const auto hContinue = GetDlgItem(hDialog, ContinueButton);
+	if (!hContinue)
+		return 0;
+
+	// OwnerDraw::PositionSingleDialogButton assigns the final x, y, width and height.
+	const auto hInstance = reinterpret_cast<HINSTANCE>(GetWindowLongA(hDialog, GWL_HINSTANCE));
+	const auto hExit = CreateWindowExA(0, "BUTTON", "GUI:ExitGame",
+		WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
+		0, 0, 0, 0, hDialog,
+		reinterpret_cast<HMENU>(ExitGameButton), hInstance, nullptr);
+
+	if (hExit)
+	{
+		SendMessageA(hExit, WM_SETFONT, SendMessageA(hContinue, WM_GETFONT, 0, 0), FALSE);
+		SetWindowPos(hExit, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+	}
+
+	return 0;
+}
+
+// Share the native Continue button's OwnerDraw::IsSpecialControl classification.
+DEFINE_HOOK(0x609A83, OwnerDraw_MissionScoreExitButtonRole, 0x5)
+{
+	if (R->ESI<int>() == CampaignScoreDialog && R->EAX<int>() == ExitGameButton)
+		R->EAX(ContinueButton);
+
+	return 0;
+}
+
+// Snap the extra Exit Game button onto the exact FrontEndButtonBackgroundRect SHP row grid.
+DEFINE_HOOK(0x60B3E7, OwnerDraw_PositionMissionScoreExitButton, 0x6)
+{
+	GET(HWND, button, EDI);
+	if (GetDlgCtrlID(button) != ExitGameButton)
+		return 0;
+
+	const auto pDialog = OwnerDraw::Dialogs.try_get(GetParent(button));
+	if (!pDialog || pDialog->DialogID != CampaignScoreDialog)
+		return 0;
+
+	const auto firstSidebarRow = *reinterpret_cast<const RectangleStruct* const*>(0xB0FC24);
+	if (!firstSidebarRow)
+		return 0;
+
+
+	R->EAX(firstSidebarRow->Y);//Top slot (FrontEndButtonBackgroundRect->Y)
+	//R->EAX(std::max(firstSidebarRow->Y, R->EAX<int>() - 2 * firstSidebarRow->Height));//Third slot from bottom
+
+	return 0;
+}
+
+// Record whether the player closed the campaign score screen via the extra Exit Game button.
+DEFINE_HOOK(0x6C9041, StandaloneScoreDialog_HandleExitCommand, 0x5)
+{
+	enum { CloseDialog = 0x6C904C, Unhandled = 0x6C93E1 };
+
+	GET(WPARAM, wParam, EDI);
+	const WORD controlID = LOWORD(wParam);
+
+	if (controlID == ContinueButton)
+	{
+		ScoreScreenExitRequested = false;
+		return CloseDialog;
+	}
+
+	if (controlID == ExitGameButton && HIWORD(wParam) == BN_CLICKED && !ShouldReplaceContinueWithExit())
+	{
+		ScoreScreenExitRequested = true;
+		return CloseDialog;
+	}
+
+	return Unhandled;
+}
+
+// End the campaign session immediately after the score dialog if the extra Exit Game button was clicked.
+DEFINE_HOOK(0x68596B, DoWin_ExitAfterScoreScreen, 0x6)
+{
+	enum { Continue = 0x0, EndSession = 0x685B2D };
+
+	if (!ScoreScreenExitRequested)
+		return Continue;
+
+	ScoreScreenExitRequested = false;
+	return EndSession;
+}
+
 // The mode ends the session after this mission, so label Continue as Exit Game.
 DEFINE_HOOK(0x6C9357, MissionEndDialog_SetExitGameText, 0x5)
 {
-	if (!Spawner::IsHardcoreModeEnabled() && !ScenarioClass::Instance->EndOfGame && Spawner::GetConfig()->CustomMissionID == 0)
+	if (!ShouldReplaceContinueWithExit())
 		return 0;
 
 	GET(HWND, hDialog, EBX);
-	auto hContinueButton = GetDlgItem(hDialog, 1059);
+	auto hContinueButton = GetDlgItem(hDialog, ContinueButton);
 	SendMessageA(hContinueButton, 1202, 0, (LPARAM)StringTable::LoadString("GUI:ExitGame"));
 
 	return 0;
 }
 
-// Use the Exit Game tooltip for the mission results screen's Return button when saving and loading are disabled.
-DEFINE_HOOK(0x605346, MissionEndDialog_SetExitGameTooltip, 0x5)
+// Use the Exit Game tooltip for the extra Exit button, and for Continue when it exits the session.
+DEFINE_HOOK(0x60533A, MissionEndDialog_SetExitGameTooltip, 0x5)
 {
-	enum { Continue = 0x0, ReturnExitGameTooltip = 0x604191 };
+	enum { Continue = 0x0, ReturnExitGameTooltip = 0x604190 };
 
-	return Spawner::IsDisableSaveLoadEnabled() || ScenarioClass::Instance->EndOfGame || Spawner::GetConfig()->CustomMissionID != 0
+	GET(int, dlgCtrlID, EAX);
+
+	return dlgCtrlID == ExitGameButton || (dlgCtrlID == ContinueButton && ShouldReplaceContinueWithExit())
 		? ReturnExitGameTooltip
 		: Continue;
 }
