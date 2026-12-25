@@ -50,7 +50,6 @@ The text string table for translations, `stringtable01.csf.ini`, is provided as 
   - Option to disable saving and loading
   - Hardcore Mode for campaign missions
   - Standalone Exit Game button on the campaign score screen
-  - Button press visual feedback fix on modern Windows
 - **[Starkku](https://github.com/Starkku)**
   - Allow customizing whether or not special house is ally to all players via spawn.ini option (#51)
 - **[RAZER](https://github.com/CnCRAZER)**

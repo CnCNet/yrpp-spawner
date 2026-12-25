@@ -19,7 +19,6 @@
 
 #include <Utilities/Macro.h>
 #include <EventClass.h>
-#include <OwnerDraw.h>
 #include <ProgressScreenClass.h>
 #include <SessionClass.h>
 #include <Unsorted.h>
@@ -128,28 +127,4 @@ DEFINE_HOOK(0x4C6CC8, EventClass_Execute_SkipEmpty, 0x5)
 	return pEvent->Type == EventType::Empty
 		? FinishEvent
 		: Continue;
-}
-
-// Modern Windows ButtonWndProc updates BST_PUSHED and invalidates on BM_SETSTATE
-// without sending WM_DRAWITEM(ODA_SELECT) when OwnerDraw::DefaultHandler swallows WM_PAINT.
-DEFINE_HOOK(0x61379A, OwnerDrawButton_SyncPressedState, 0xA)
-{
-	if (R->EBX<UINT>() != BM_SETSTATE)
-		return 0;
-
-	GET(OwnerDrawDialogElement*, pWinData, EBP);
-	auto& itemState = pWinData->AsButton().DrawItemState();
-	const int wantSelected = R->Stack<WPARAM>(0x110) ? ODS_SELECTED : 0;
-	if ((itemState & ODS_SELECTED) == wantSelected)
-		return 0;
-
-	itemState = (itemState & ~ODS_SELECTED) | wantSelected;
-	if (!pWinData->SkipDraw)
-	{
-		GET_STACK(HWND, hButton, 0x108);
-		InvalidateRect(hButton, nullptr, FALSE);
-		UpdateWindow(hButton);
-	}
-
-	return 0;
 }
