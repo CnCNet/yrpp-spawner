@@ -43,6 +43,13 @@ The text string table for translations, `stringtable01.csf.ini`, is provided as 
 - **[ZivDero](https://github.com/ZivDero)**
   - Internal Blowfish integration from Phobos, replacing the external DLL dependency
   - Handicaps (difficulty & credits) support
+- **[Trsdy](https://github.com/chaserli)**
+  - Auto-creating the `Saved Games` folder when saving
+  - Cloaked-object `SELECT` cursor fixes for allies/observers
+  - Custom mission support
+  - Option to disable saving and loading
+  - Hardcore Mode for campaign missions
+  - Standalone Exit Game button on the campaign score screen
 - **[Starkku](https://github.com/Starkku)**
   - Allow customizing whether or not special house is ally to all players via spawn.ini option (#51)
 - **[RAZER](https://github.com/CnCRAZER)**
