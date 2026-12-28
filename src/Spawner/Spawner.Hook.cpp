@@ -82,6 +82,10 @@ DEFINE_HOOK(0x6BD7C5, WinMain_SpawnerInit, 0x6)
 
 		// Skip load *.PKT, *.YRO and *.YRM map files
 		Patch::Apply_LJMP(0x699AD9, 0x69A1B2); // SessionClass::Read_Scenario_Descriptions
+
+		// Skip map preview on loading screen.
+		if (Spawner::GetConfig()->DisableLoadScreenMapPreview)
+			Patch::Apply_LJMP(0x553583, 0x5535AC); // LoadProgressMgr_Draw
 	}
 
 	return 0;
@@ -108,16 +112,6 @@ DEFINE_HOOK(0x55334C, LoadProgressMgr_Draw_FindCooperativeDescription, 0x7)
 		return SkipCooperativeDescription;
 
 	return Continue;
-}
-
-DEFINE_HOOK(0x553583, LoadProgressMgr_Draw_DisableLoadScreenMapPreview, 0x5)
-{
-	enum { SkipPreview = 0x5535AC };
-
-	if (Spawner::GetConfig()->DisableLoadScreenMapPreview)
-		return SkipPreview;
-
-	return 0;
 }
 
 // Display UIGameMode if is set
