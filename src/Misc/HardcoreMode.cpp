@@ -92,6 +92,7 @@ namespace
 	constexpr int CampaignScoreDialog = 259;
 	constexpr int ContinueButton = 1059;
 	constexpr int ExitGameButton = 1006;
+	constexpr int MultiplayerScoreContinueButton = 1745;
 
 	bool ScoreScreenExitRequested = false;
 
@@ -223,6 +224,32 @@ DEFINE_HOOK(0x60533A, MissionEndDialog_SetExitGameTooltip, 0x5)
 	GET(int, dlgCtrlID, EAX);
 
 	return dlgCtrlID == ExitGameButton || (dlgCtrlID == ContinueButton && ShouldReplaceContinueWithExit())
+		? ReturnExitGameTooltip
+		: Continue;
+}
+
+DEFINE_HOOK(0x5C9B70, MPScoreDialog_SetExitGameText, 0x5)
+{
+	if (!Spawner::Enabled)
+		return 0;
+
+	GET(HWND, hDialog, ESI);
+	if (const auto hContinueButton = GetDlgItem(hDialog, MultiplayerScoreContinueButton))
+		SendMessageA(hContinueButton, WW_SETTEXTW, 0, (LPARAM)StringTable::LoadString("GUI:ExitGame"));
+
+	return 0;
+}
+
+DEFINE_HOOK(0x605F2E, MPScoreDialog_SetExitGameTooltip, 0x5)
+{
+	enum { Continue = 0x0, ReturnExitGameTooltip = 0x604190 };
+
+	if (!Spawner::Enabled)
+		return Continue;
+
+	GET(int, dlgCtrlID, EAX);
+
+	return dlgCtrlID == MultiplayerScoreContinueButton
 		? ReturnExitGameTooltip
 		: Continue;
 }
