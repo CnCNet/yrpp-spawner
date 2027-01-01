@@ -128,3 +128,10 @@ DEFINE_HOOK(0x4C6CC8, EventClass_Execute_SkipEmpty, 0x5)
 		? FinishEvent
 		: Continue;
 }
+
+// Images in dialogs (the flags in the diplomacy dialog, for one) are drawn only once GetTickCount() minus
+// the control's start time is past its delay. Most dialogs never set a start time, so it is 0, and the
+// signed compare then fails while the tick count is negative as an int: with the PC up for 24.9 to 49.7
+// days the flags were missing. Compare as unsigned.
+DEFINE_PATCH(0x6157B0, 0x86); // WWUI::StaticCtrl, WM_PAINT: jle -> jbe
+DEFINE_PATCH(0x615C7E, 0x86); // WWUI::StaticCtrl, WM_TIMER: jle -> jbe
