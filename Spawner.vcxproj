@@ -60,6 +60,7 @@
     <ClCompile Include="$(ThisDir)\src\Misc\Blowfish\Hooks.Blowfish.cpp" />
     <!-- Perf -->
     <ClCompile Include="$(ThisDir)\src\Perf\Perf.CellShadow.cpp" />
+    <ClCompile Include="$(ThisDir)\src\Perf\Perf.PixelEffectCellFilter.cpp" />
     <!-- Spawner -->
     <ClCompile Include="$(ThisDir)\src\Spawner\CustomMixes.cpp" />
     <ClCompile Include="$(ThisDir)\src\Spawner\NetHack.cpp" />
